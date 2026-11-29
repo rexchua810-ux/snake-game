@@ -316,8 +316,8 @@ static void drawMenu(Game *g)
     drawNeonText("ENTER: start", 600, 20, NEON_YELLOW);
 }
 
-// golden apple: a "breathing" golden glow behind the apple and small stars circling it; blinks
-//   when about to disappear
+// golden apple: a "breathing" golden glow, small stars circling it, and a timer ring that
+//   shrinks as the time runs out; blinks when about to disappear
 static void drawGoldenApple(Game *g, int x, int y)
 {
     // less than 2 seconds left: blink
@@ -330,6 +330,11 @@ static void drawGoldenApple(Game *g, int x, int y)
 
     DrawCircle(cx, cy, g->cell * (0.55f + 0.1f * pulse), Fade(GOLD_COLOR, 0.25f + 0.2f * pulse));
     drawSprite(g, g->textures.apple, x, y, 0, 0, 1.1f, GOLD_COLOR);   // apple drawn a bit bigger
+
+    // timer ring: starts at the top and goes clockwise; the part left = the time left
+    float left = g->goldenTimer / GOLDEN_TIME;                         // 1 → 0
+    DrawRing((Vector2){ cx, cy }, g->cell * 0.62f, g->cell * 0.7f,
+             -90, -90 + 360 * left, 32, GOLD_COLOR);
 
     // two small stars (diamonds) circling the apple
     float angle = GetTime() * 3;
@@ -418,9 +423,20 @@ static void drawLives(Game *g, float x, float y)
     }
 }
 
+// a small timer bar in the top bar: label, then a bar that shrinks from full to empty
+//   left = how much time is left (1 = full, 0 = empty)
+static void drawTimerBar(const char *label, float left, int x, int y, Color color)
+{
+    DrawText(label, x, y, 18, color);
+    Rectangle bar = { x + MeasureText(label, 18) + 10, y + 4, 110, 10 };
+    DrawRectangleRec(bar, Fade(color, 0.2f));                                  // empty part
+    DrawRectangleRec((Rectangle){ bar.x, bar.y, bar.width * left, bar.height }, color);
+    DrawRectangleLinesEx(bar, 1, color);
+}
+
 // top bar, two rows with a neon line underneath, plus the current message
 //   row 1: score, best score, level
-//   row 2: lives (hearts), pause key
+//   row 2: lives (hearts), speed / shield timer bar, pause key
 static void drawHud(Game *g)
 {
     // row 1
@@ -441,6 +457,12 @@ static void drawHud(Game *g)
     // row 2
     DrawText("Lives:", 10, 33, 18, NEON_PINK);
     drawLives(g, 10 + MeasureText("Lives:", 18) + 18, 42);
+
+    // how long the speed boost or the invincibility after a respawn still lasts
+    if (g->speedTimer > 0)
+        drawTimerBar("Speed", g->speedTimer / BOOST_TIME, 230, 33, NEON_YELLOW);
+    else if (g->invincibleTimer > 0 && g->countdown <= 0)
+        drawTimerBar("Shield", g->invincibleTimer / INVINCIBLE_TIME, 230, 33, NEON_CYAN);
     DrawText("P: Pause", SCREEN_W - 10 - MeasureText("P: Pause", 18), 33, 18, DIM_TEXT);
 
     DrawLine(0, HUD_H - 1, SCREEN_W, HUD_H - 1, Fade(NEON_PINK, 0.5f));
