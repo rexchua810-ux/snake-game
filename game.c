@@ -63,6 +63,7 @@ static void resetGame(Game *g)
     g->invincibleTimer = 0;
     g->shakeTimer = 0;
     g->flashTimer = 0;
+    g->heartPop = 0;
     for (int i = 0; i < MAX_PARTICLES; i++)
         g->particles[i].life = 0;
     for (int i = 0; i < MAX_POPUPS; i++)
@@ -175,6 +176,10 @@ static void applyBooster(Game *g)
     else  // EXTRA_LIFE
     {
         g->lives++;
+        g->heartPop = HEART_POP_TIME;                               // the new heart pops in the top bar
+        // pink burst at the head
+        spawnBurst(g, g->snake.x[0], g->snake.y[0], NEON_PINK);
+        addPopup(g, g->snake.x[0], g->snake.y[0], "+1 LIFE", NEON_PINK);
         showMessage(g, "Extra Life!");
     }
 }
@@ -198,14 +203,15 @@ static void loseLife(Game *g)
 {
     PlaySound(g->sounds.crash);
     spawnBurst(g, g->snake.x[0], g->snake.y[0], NEON_PINK);   // burst at the head's position
-    startCrashEffect(g);           // screen shake + red flash
     g->lives--;
     if (g->lives <= 0)
     {
+        startCrashEffect(g);       // game over: screen shake + red flash
         finishGame(g, LOSE);
     }
     else
     {
+        g->flashTimer = FLASH_TIME;             // respawn: only a red flash, no shake
         resetSnake(g);
         g->speedTimer = 0;
         g->invincibleTimer = INVINCIBLE_TIME;   // short invincibility after respawning

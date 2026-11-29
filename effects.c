@@ -88,6 +88,8 @@ void updateEffects(Game *g, float dt)
         g->shakeTimer -= dt;
     if (g->flashTimer > 0)
         g->flashTimer -= dt;
+    if (g->heartPop > 0)
+        g->heartPop -= dt;
 }
 
 // draw particles and floating text: the less time left, the more transparent

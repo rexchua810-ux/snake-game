@@ -386,6 +386,37 @@ static void drawBorder(Game *g)
     DrawRectangleLinesEx(frame, 2, NEON_PURPLE);
 }
 
+// a heart made of two circles and a triangle; (x, y) is the center, size is its width
+static void drawHeart(float x, float y, float size, Color color)
+{
+    float r = size / 4;
+    DrawCircle(x - r, y - r / 2, r, color);                          // left bump
+    DrawCircle(x + r, y - r / 2, r, color);                          // right bump
+    DrawTriangle((Vector2){ x - size / 2, y - r / 4 },               // bottom point
+                 (Vector2){ x, y + size / 2 },
+                 (Vector2){ x + size / 2, y - r / 4 }, color);
+}
+
+// lives as hearts in the top bar. More than 4 lives: one heart and "x 5"
+//   the newest heart "pops" (grows and shrinks back) right after an extra life
+static void drawLives(Game *g)
+{
+    float pop = 1 + 0.6f * (g->heartPop / HEART_POP_TIME);           // 1.6 → 1
+    if (g->lives > 4)
+    {
+        drawHeart(212, 30, 18 * pop, NEON_PINK);
+        DrawText(TextFormat("x %d", g->lives), 228, 20, 20, NEON_PINK);
+        return;
+    }
+    for (int i = 0; i < g->lives; i++)
+    {
+        float scale = 1;
+        if (i == g->lives - 1)
+            scale = pop;
+        drawHeart(212 + i * 24, 30, 18 * scale, NEON_PINK);
+    }
+}
+
 // top bar: score, lives and level with a neon line underneath, plus the current message
 static void drawHud(Game *g)
 {
@@ -393,7 +424,7 @@ static void drawHud(Game *g)
         DrawText(TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 20, 20, NEON_CYAN);
     else
         DrawText(TextFormat("Score: %d", g->score), 10, 20, 20, NEON_CYAN);
-    DrawText(TextFormat("Lives: %d", g->lives), 200, 20, 20, NEON_PINK);
+    drawLives(g);
     DrawText(TextFormat("Level: %d", g->level), 320, 20, 20, NEON_YELLOW);
     DrawText("P: Pause", SCREEN_W - 100, 20, 20, DIM_TEXT);
     DrawLine(0, HUD_H - 1, SCREEN_W, HUD_H - 1, Fade(NEON_PINK, 0.5f));

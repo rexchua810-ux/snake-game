@@ -46,6 +46,7 @@
 #define SHAKE_TIME      0.3f   // seconds the screen shakes after a crash
 #define SHAKE_POWER     8      // maximum shake in pixels
 #define FLASH_TIME      0.3f   // seconds of the red flash
+#define HEART_POP_TIME  0.5f   // seconds the new heart "pops" in the top bar after an extra life
 #define MAX_PARTICLES   64     // maximum particles on screen
 #define BURST_COUNT     16     // particles per burst
 #define PARTICLE_LIFE   0.6f   // seconds a particle lives
@@ -205,6 +206,7 @@ typedef struct {
     // ----- effects -----
     float shakeTimer;        // screen shake left
     float flashTimer;        // red flash left
+    float heartPop;          // heart pop animation left (after getting an extra life)
     Particle particles[MAX_PARTICLES];   // fixed-size arrays inside Game (not global variables)
     Popup popups[MAX_POPUPS];
 
