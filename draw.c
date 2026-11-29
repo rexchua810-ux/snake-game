@@ -449,18 +449,6 @@ static void drawHud(Game *g)
         drawNeonText(g->message, HUD_H + 20, 30, NEON_YELLOW);
 }
 
-// pause screen: darken everything and show the keys
-static void drawPauseScreen(Game *g)
-{
-    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.6f));
-    drawNeonText("PAUSED", SCREEN_H / 2 - 40, 40, NEON_CYAN);
-    drawCenterText("Press P to continue", SCREEN_H / 2 + 20, 20, DIM_TEXT);
-    if (g->musicOn)
-        drawCenterText("N: Music ON", SCREEN_H / 2 + 50, 20, DIM_TEXT);
-    else
-        drawCenterText("N: Music OFF", SCREEN_H / 2 + 50, 20, DIM_TEXT);
-}
-
 // limit a value to 0 ~ 1 (used for animation progress)
 static float clamp01(float v)
 {
@@ -525,6 +513,45 @@ static void drawKeyButton(const char *key, const char *word, int centerX, int y,
              Fade(WHITE, alpha));
 }
 
+// a neon panel: dark background, faint scanlines, thin border and corner brackets
+static void drawNeonPanel(Rectangle panel, Color color)
+{
+    DrawRectangleRec(panel, Fade(BG_COLOR, 0.95f));
+    for (int y = panel.y; y < panel.y + panel.height; y += 3)        // faint scanlines
+        DrawLine(panel.x, y, panel.x + panel.width, y, Fade(BLACK, 0.25f));
+    DrawRectangleLinesEx(panel, 1, Fade(color, 0.5f));
+    drawCornerBrackets(panel, 26, 4, color);
+}
+
+// pause screen: a neon panel with the current round and the keys
+static void drawPauseScreen(Game *g)
+{
+    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.6f));
+    drawNeonPanel((Rectangle){ 100, 190, 400, 300 }, NEON_CYAN);
+
+    // title: its size slowly "breathes" between 40 and 44
+    float pulse = 0.5f + 0.5f * sinf(GetTime() * 4);
+    int size = 40 + (int)(4 * pulse);
+    drawNeonText("PAUSED", 232 - size / 2, size, NEON_CYAN);
+    DrawLine(140, 268, 460, 268, Fade(NEON_CYAN, 0.5f));             // divider
+
+    // the current round
+    Texture2D none = { 0 };
+    drawStatRow(none, "Score", g->score, 286, WHITE, 1, 1);
+    drawStatRow(none, "Best", g->bestScore[g->mode], 318, NEON_CYAN, 1, 1);
+    drawStatRow(none, "Level", g->level, 350, NEON_YELLOW, 1, 1);
+
+    DrawLine(140, 386, 460, 386, Fade(NEON_CYAN, 0.5f));             // divider
+    drawKeyButton("P", "Resume", 175, 402, NEON_CYAN, 1);
+    drawKeyButton("R", "Restart", 300, 402, NEON_PURPLE, 1);
+    drawKeyButton("M", "Menu", 425, 402, NEON_PINK, 1);
+
+    if (g->musicOn)
+        drawCenterText("N: Music ON", 452, 18, DIM_TEXT);
+    else
+        drawCenterText("N: Music OFF", 452, 18, DIM_TEXT);
+}
+
 // end screen: an animated neon panel with the result, this round's stats and the keys
 //   0.0 ~ 0.35 s: the panel grows from the center
 //   0.3 ~ 0.6 s: the text fades in
@@ -549,11 +576,7 @@ static void drawEndScreen(Game *g)
     Rectangle full = { 100, 140, 400, 400 };
     Rectangle panel = { 300 - full.width / 2 * grow, 340 - full.height / 2 * grow,
                         full.width * grow, full.height * grow };
-    DrawRectangleRec(panel, Fade(BG_COLOR, 0.95f));
-    for (int y = panel.y; y < panel.y + panel.height; y += 3)        // faint scanlines
-        DrawLine(panel.x, y, panel.x + panel.width, y, Fade(BLACK, 0.25f));
-    DrawRectangleLinesEx(panel, 1, Fade(color, 0.5f));
-    drawCornerBrackets(panel, 26, 4, color);
+    drawNeonPanel(panel, color);
 
     float alpha = clamp01((t - 0.3f) / 0.3f);      // text fade-in
     if (alpha <= 0)

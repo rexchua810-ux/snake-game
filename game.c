@@ -423,7 +423,18 @@ static void updatePlaying(Game *g)
     if (IsKeyPressed(KEY_P))
         g->paused = !g->paused;
     if (g->paused)
-        return;          // paused: do nothing else
+    {
+        // paused: only the pause-screen keys work
+        if (IsKeyPressed(KEY_R))
+            resetGame(g);               // restart this round (also ends the pause)
+        else if (IsKeyPressed(KEY_M))
+        {
+            freeGame(g);                // back to the start menu (free the map first)
+            g->paused = 0;
+            g->state = MENU;
+        }
+        return;
+    }
 
     // read W/A/S/D first: during the countdown the player can already choose the first turn
     handleInput(g);
