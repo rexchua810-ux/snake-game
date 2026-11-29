@@ -409,7 +409,7 @@ static void drawItems(Game *g)
     }
 }
 
-// map border: aqua green (contrasts with purple)
+//   map border: neon purple (stands out against the green floor)
 //   solid line in Classic (a wall), dashed line in No Walls (can pass through)
 static void drawBorder(Game *g)
 {
@@ -418,13 +418,13 @@ static void drawBorder(Game *g)
     Rectangle glow  = { frame.x - 3, frame.y - 3, frame.width + 6, frame.height + 6 };
     if (g->mode == CLASSIC)
     {
-        DrawRectangleLinesEx(glow, 3, Fade(NEON_GREEN, 0.3f));   // soft glow around it
-        DrawRectangleLinesEx(frame, 2, NEON_GREEN);
+        DrawRectangleLinesEx(glow, 3, Fade(NEON_PURPLE, 0.3f));   // soft glow around it
+        DrawRectangleLinesEx(frame, 2, NEON_PURPLE);
     }
     else
     {
-        drawDashedRect(glow, 3, Fade(NEON_GREEN, 0.25f));
-        drawDashedRect(frame, 2, NEON_GREEN);
+        drawDashedRect(glow, 3, Fade(NEON_PURPLE, 0.25f));
+        drawDashedRect(frame, 2, NEON_PURPLE);
     }
 }
 
