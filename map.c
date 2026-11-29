@@ -52,6 +52,23 @@ void segmentDir(Game *g, int i, int j, int *dx, int *dy)
     neighborDir(s->x[i], s->y[i], s->x[j], s->y[j], dx, dy);
 }
 
+// 1 if any of the 8 cells around (x, y) already has an obstacle
+static int hasObstacleNearby(Game *g, int x, int y)
+{
+    for (int dy = -1; dy <= 1; dy++)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            int nx = x + dx, ny = y + dy;
+            if (nx < 0 || nx >= g->width || ny < 0 || ny >= g->height)
+                continue;                           // outside the map
+            if (g->map[ny][nx] == OBSTACLE)
+                return 1;
+        }
+    }
+    return 0;
+}
+
 // check whether this type of item may be placed on (x, y)
 static int isValidSpot(Game *g, int x, int y, int type)
 {
@@ -63,6 +80,13 @@ static int isValidSpot(Game *g, int x, int y, int type)
             return 0;
         int distance = abs(x - g->snake.x[0]) + abs(y - g->snake.y[0]);
         if (distance < SAFE_DISTANCE)  // no obstacles near the snake's head
+            return 0;
+
+        // fairness: obstacles never touch the walls or each other (not even diagonally),
+        //   so they can never close off part of the map or make a dead end
+        if (x == 0 || x == g->width - 1 || y == 0 || y == g->height - 1)
+            return 0;
+        if (hasObstacleNearby(g, x, y))
             return 0;
     }
     return 1;
