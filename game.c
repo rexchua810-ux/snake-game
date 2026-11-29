@@ -146,6 +146,7 @@ void initGame(Game *g)
     g->menuSelected = 0;
     g->menuError = "";
     g->musicOn = 1;            // background music is on from the start
+    g->musicTrack = MUSIC_NONE;
     loadHighScores(g);         // best scores from earlier games
 }
 
@@ -366,8 +367,7 @@ static void afterEating(Game *g, int item)
         // enough points: win (only in Classic, Endless has no win score)
         if (g->mode == CLASSIC && g->score >= WIN_SCORE)
         {
-            finishGame(g, WIN);
-            PlaySound(g->sounds.win);
+            finishGame(g, WIN);         // the victory jingle starts from updateMusic
             return;
         }
         if (item == FOOD)

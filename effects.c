@@ -122,17 +122,58 @@ void drawEffects(Game *g)
 
 // ================= Background music =================
 
-// the music is an 8-second sound: when it ends, play it again, so it loops forever
+// the Sound of a music track
+static Sound trackSound(Game *g, int track)
+{
+    if (track == MUSIC_MENU)
+        return g->sounds.menuMusic;
+    if (track == MUSIC_GAME)
+        return g->sounds.gameMusic;
+    if (track == MUSIC_WIN)
+        return g->sounds.winMusic;
+    return g->sounds.loseMusic;
+}
+
+// play the track that fits the current screen
+//   menu and game music loop (play again when they end); win / game-over jingles play once,
+//   starting a moment after the round ends so they don't clash with the crash sound
 void updateMusic(Game *g)
 {
-    if (g->musicOn && !IsSoundPlaying(g->sounds.music))
-        PlaySound(g->sounds.music);
+    if (!g->musicOn)
+        return;
+
+    int wanted = MUSIC_GAME;
+    if (g->state == MENU)
+        wanted = MUSIC_MENU;
+    else if (g->state == WIN)
+        wanted = MUSIC_WIN;
+    else if (g->state == LOSE)
+        wanted = MUSIC_LOSE;
+
+    if (wanted != g->musicTrack)               // the screen changed: switch tracks
+    {
+        if (g->musicTrack != MUSIC_NONE)
+            StopSound(trackSound(g, g->musicTrack));
+        g->musicTrack = MUSIC_NONE;
+        if ((wanted == MUSIC_WIN || wanted == MUSIC_LOSE) && g->endTimer < 0.4f)
+            return;                             // a short silence before the jingle
+        g->musicTrack = wanted;
+        PlaySound(trackSound(g, wanted));
+    }
+    else if (wanted == MUSIC_MENU || wanted == MUSIC_GAME)
+    {
+        if (!IsSoundPlaying(trackSound(g, wanted)))
+            PlaySound(trackSound(g, wanted));   // ended: start again (loop)
+    }
 }
 
 // N: music on / off
 void toggleMusic(Game *g)
 {
     g->musicOn = !g->musicOn;
-    if (!g->musicOn)
-        StopSound(g->sounds.music);
+    if (!g->musicOn && g->musicTrack != MUSIC_NONE)
+    {
+        StopSound(trackSound(g, g->musicTrack));
+        g->musicTrack = MUSIC_NONE;
+    }
 }

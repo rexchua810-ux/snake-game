@@ -48,34 +48,31 @@ static float noteFreq(int semitone)
     return 440.0f * powf(2.0f, semitone / 12.0f);
 }
 
-// "compose" in code: 8 seconds of looping retro electronic music
-//   chords: Am → F → C → G (one bar each), the lead is a fast arpeggio, with a bass line below
-static Sound makeMusic(void)
+// "compose" a looping piece in code: 4 bars of 16 steps, one chord per bar
+//   the lead plays a fast arpeggio of the chord, a bass line plays the root below it
+//   roots: root of each chord (semitones from A), thirds: 3 = minor chord, 4 = major chord
+//   stepTime: seconds per step (smaller = faster), octaveJump: 1 = second half of each beat
+//   one octave higher
+static Sound makeLoop(const int roots[4], const int thirds[4], float stepTime,
+                      float leadVolumeMax, float bassVolume, int octaveJump)
 {
     int sampleRate = 44100;
-    // each step (16th note) is 0.125 s = 120 beats per minute
-    float stepTime = 0.125f;
-    int steps = 64;                             // 4 bars × 16 steps = 8 seconds
+    int steps = 64;                             // 4 bars × 16 steps
     int stepSamples = (int)(sampleRate * stepTime);
     int count = steps * stepSamples;
     short *samples = malloc(count * sizeof(short));
-
-    // root of each chord (semitones from A) and its third (3 = minor, 4 = major)
-    int chordRoot[4]  = { 0, -4, 3, -2 };       // A, F, C, G
-    int chordThird[4] = { 3, 4, 4, 4 };         // Am is minor, the others are major
     int arp[4] = { 0, 1, 2, 1 };                // arpeggio order: root, third, fifth, third
 
     float leadPhase = 0, bassPhase = 0;
     for (int step = 0; step < steps; step++)
     {
         int bar = step / 16;                    // which bar
-        int root = chordRoot[bar];
-        int notes[3] = { root, root + chordThird[bar], root + 7 };   // the three notes of the chord
+        int root = roots[bar];
+        int notes[3] = { root, root + thirds[bar], root + 7 };   // the three notes of the chord
 
         float lead = noteFreq(notes[arp[step % 4]]);
-        if (step % 8 >= 4)
-            // one octave higher on the second half of the beat, for more variety
-            lead *= 2;
+        if (octaveJump && step % 8 >= 4)
+            lead *= 2;                          // one octave higher, for more variety
         float bass = noteFreq(root - 24);       // bass: two octaves lower
 
         for (int i = 0; i < stepSamples; i++)
@@ -89,16 +86,14 @@ static Sound makeMusic(void)
             if (bassPhase >= 1)
                 bassPhase -= 1;
 
-            // lead: narrow square wave (up only 25% of the time), each note fades quickly, sounds
-            //   like "beep beep beep"
+            // lead: narrow square wave (up only 25% of the time), each note fades quickly
             float leadWave = -1;
             if (leadPhase < 0.25f)
                 leadWave = 1;
-            float leadVolume = 0.12f * (1 - t);
+            float leadVolume = leadVolumeMax * (1 - t);
 
             // bass: triangle wave, rounder and fuller
             float bassWave = 4 * fabsf(bassPhase - 0.5f) - 1;
-            float bassVolume = 0.18f;
 
             float value = leadWave * leadVolume + bassWave * bassVolume;
             samples[step * stepSamples + i] = (short)(value * 32767);
@@ -111,6 +106,51 @@ static Sound makeMusic(void)
     return music;
 }
 
+// "compose" a short jingle that plays once: a list of notes, each with its own length
+//   every note is a square wave plus the same note one octave lower, for a fuller sound
+static Sound makeJingle(const int notes[], const float lengths[], int noteCount)
+{
+    int sampleRate = 44100;
+    int count = 0;
+    for (int n = 0; n < noteCount; n++)
+        count += (int)(sampleRate * lengths[n]);
+    short *samples = malloc(count * sizeof(short));
+
+    int index = 0;
+    float phase = 0;
+    for (int n = 0; n < noteCount; n++)
+    {
+        float freq = noteFreq(notes[n]);
+        int noteSamples = (int)(sampleRate * lengths[n]);
+        for (int i = 0; i < noteSamples; i++)
+        {
+            float t = (float)i / noteSamples;   // progress through this note (0 → 1)
+            phase += freq / sampleRate;
+            if (phase >= 2)
+                phase -= 2;                     // 0 ~ 2: two vibrations of the high note
+
+            float high = -1;                    // the note itself
+            if (phase - (int)phase < 0.5f)
+                high = 1;
+            float low = -1;                     // one octave lower = half as fast
+            if (phase < 1)
+                low = 1;
+
+            // short notes fade a little, the last note fades out completely
+            float volume = 0.15f * (1 - 0.5f * t);
+            if (n == noteCount - 1)
+                volume = 0.15f * (1 - t);
+
+            samples[index++] = (short)((high + 0.5f * low) * volume * 32767);
+        }
+    }
+
+    Wave wave = { count, sampleRate, 16, 1, samples };
+    Sound jingle = LoadSoundFromWave(wave);
+    free(samples);
+    return jingle;
+}
+
 // create all sound effects at once
 void loadSounds(Sounds *s)
 {
@@ -118,10 +158,32 @@ void loadSounds(Sounds *s)
     s->booster = makeSound(400, 1200, 0.25f);  // slide up
     s->crash   = makeSound(300, 60, 0.4f);     // drop down
     s->levelUp = makeSound(500, 1000, 0.35f);
-    s->win     = makeSound(400, 1600, 0.8f);
     s->golden  = makeSound(800, 1600, 0.2f);   // golden apple: higher and brighter
-    s->music   = makeMusic();                  // background music
-    SetSoundVolume(s->music, MUSIC_VOLUME);
+
+    // menu: slow and calm, Am → Em → F → G, softer lead, no octave jumps
+    int menuRoots[4] = { 0, -5, -4, -2 };
+    int menuThirds[4] = { 3, 3, 4, 4 };
+    s->menuMusic = makeLoop(menuRoots, menuThirds, 0.2f, 0.07f, 0.14f, 0);
+
+    // game: fast and energetic, Am → F → C → G
+    int gameRoots[4] = { 0, -4, 3, -2 };
+    int gameThirds[4] = { 3, 4, 4, 4 };
+    s->gameMusic = makeLoop(gameRoots, gameThirds, 0.125f, 0.12f, 0.18f, 1);
+
+    // win: a rising fanfare C → E → G → high C (held)
+    int winNotes[4] = { 3, 7, 10, 15 };
+    float winLengths[4] = { 0.12f, 0.12f, 0.12f, 0.8f };
+    s->winMusic = makeJingle(winNotes, winLengths, 4);
+
+    // game over: a slow falling line A → F → D → low A (held)
+    int loseNotes[4] = { 0, -4, -7, -12 };
+    float loseLengths[4] = { 0.25f, 0.25f, 0.25f, 0.9f };
+    s->loseMusic = makeJingle(loseNotes, loseLengths, 4);
+
+    SetSoundVolume(s->menuMusic, MUSIC_VOLUME);
+    SetSoundVolume(s->gameMusic, MUSIC_VOLUME);
+    SetSoundVolume(s->winMusic, MUSIC_VOLUME);
+    SetSoundVolume(s->loseMusic, MUSIC_VOLUME);
 }
 
 // free all sound effects
@@ -131,9 +193,11 @@ void unloadSounds(Sounds *s)
     UnloadSound(s->booster);
     UnloadSound(s->crash);
     UnloadSound(s->levelUp);
-    UnloadSound(s->win);
     UnloadSound(s->golden);
-    UnloadSound(s->music);
+    UnloadSound(s->menuMusic);
+    UnloadSound(s->gameMusic);
+    UnloadSound(s->winMusic);
+    UnloadSound(s->loseMusic);
 }
 
 // ================= Images =================

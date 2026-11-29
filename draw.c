@@ -388,6 +388,30 @@ static void drawFloor(Game *g)
     }
 }
 
+// warning lights on an obstacle: the two red lamps on top of obstacle.png blink one after the
+//   other, like the lights at a railway crossing
+static void drawObstacleLights(Game *g, int x, int y)
+{
+    if (g->textures.obstacle.id == 0)          // no image: no lamps to light up
+        return;
+
+    float left = g->offsetX + x * g->cell;
+    float top = g->offsetY + y * g->cell;
+    // wave goes -1 ~ 1: the left lamp shines while it is above 0, the right one while below 0
+    float wave = sinf(GetTime() * 5);
+    float lampA = 0, lampB = 0;
+    if (wave > 0)
+        lampA = wave;
+    else
+        lampB = -wave;
+
+    // lamp positions measured on obstacle.png (as a fraction of the image size)
+    DrawCircle(left + 0.20f * g->cell, top + 0.20f * g->cell, g->cell * 0.11f,
+               Fade(NEON_RED, 0.6f * lampA));
+    DrawCircle(left + 0.76f * g->cell, top + 0.16f * g->cell, g->cell * 0.11f,
+               Fade(NEON_RED, 0.6f * lampB));
+}
+
 // food, obstacles, boosters and the golden apple
 static void drawItems(Game *g)
 {
@@ -399,7 +423,10 @@ static void drawItems(Game *g)
             if (g->map[y][x] == FOOD)
                 drawSprite(g, t->apple, x, y, 0, 0, 1, NEON_RED);
             else if (g->map[y][x] == OBSTACLE)
+            {
                 drawSprite(g, t->obstacle, x, y, 0, 0, 1, NEON_ORANGE);
+                drawObstacleLights(g, x, y);
+            }
             else if (g->map[y][x] == BOOSTER)
                 drawSprite(g, t->booster, x, y, 0, 0, 1, NEON_PURPLE);
             else if (g->map[y][x] == GOLDEN)

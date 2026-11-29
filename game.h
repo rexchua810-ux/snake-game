@@ -85,6 +85,13 @@
 #define RIVET_COLOR  (Color){ 52, 104, 82, 255 }   // rivets
 #define GOLD_COLOR   (Color){ 255, 200, 40, 255 }  // golden apple glow
 
+// music tracks (which one fits the current screen)
+#define MUSIC_NONE -1
+#define MUSIC_MENU  0
+#define MUSIC_GAME  1
+#define MUSIC_WIN   2
+#define MUSIC_LOSE  3
+
 // what a map cell can contain
 #define EMPTY    0
 #define FOOD     1
@@ -147,9 +154,11 @@ typedef struct {
     Sound booster;   // eat a booster
     Sound crash;     // crash
     Sound levelUp;   // level up
-    Sound win;       // win
     Sound golden;    // eat a golden apple
-    Sound music;     // background music (8 seconds, looped)
+    Sound menuMusic; // start menu music (slow and calm, looped)
+    Sound gameMusic; // in-game music (fast, looped)
+    Sound winMusic;  // short victory jingle (played once)
+    Sound loseMusic; // short game-over jingle (played once)
 } Sounds;
 
 // all images (pixel art sprites)
@@ -214,6 +223,7 @@ typedef struct {
     Sounds sounds;
     Textures textures;
     int musicOn;             // 1 = background music on
+    int musicTrack;          // track playing now (MUSIC_MENU, MUSIC_GAME, ... or MUSIC_NONE)
 } Game;
 
 // ===== Functions shared between files =====
