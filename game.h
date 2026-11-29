@@ -16,7 +16,7 @@
 
 // ===== Game values (good ones to change live in the walkthrough video) =====
 #define MOVE_TIME     0.15f // seconds per step (smaller = faster)
-#define WIN_SCORE     15    // reach 15 points to win
+#define WIN_SCORE     15   // reach 15 points to win
 #define OBSTACLE_RATE 50    // about 1 obstacle per 50 cells (bigger = fewer)
 #define BOOST_TIME    3.0f  // how many seconds the speed boost lasts
 #define BOOST_FACTOR  1.5f  // the speed boost makes the snake this many times faster
@@ -32,7 +32,7 @@
 #define FOODS_PER_LEVEL 5      // level up every 5 food items
 #define LEVEL_SPEEDUP   0.008f // each level waits 0.008 s less per step (faster)
 #define MIN_MOVE_TIME   0.09f  // fastest allowed speed
-#define LEVEL_OBSTACLES 1      // 1 more obstacles every level
+#define LEVEL_OBSTACLES 1      // 1 more obstacle every level
 
 // Golden apple
 // after each normal apple there is a 1 in 4 chance a golden apple appears
@@ -64,7 +64,7 @@
 #define BG_COLOR     (Color){ 12, 6, 28, 255 }     // dark purple-black background
 #define NEON_PINK    (Color){ 255, 45, 200, 255 }
 #define NEON_CYAN    (Color){ 0, 240, 255, 255 }
-// aqua green: map border (contrasts with the purple background)
+// aqua green: glowing energy grid lines on the floor
 #define NEON_GREEN   (Color){ 0, 255, 170, 255 }
 #define NEON_PURPLE  (Color){ 170, 80, 255, 255 }
 #define NEON_YELLOW  (Color){ 255, 230, 0, 255 }
@@ -170,6 +170,11 @@ typedef struct {
     int lives;
     int level;               // current level
     int paused;              // 1 = paused
+    int applesEaten;         // apples eaten this round (for the end screen)
+    int goldenEaten;         // golden apples eaten this round
+    int bestScore[2];        // best score of each mode since the program started
+    int newBest;             // 1 = this round set a new best score
+    float endTimer;          // seconds since the round ended (for the end-screen animation)
 
     // ----- map -----
     int **map;               // 2D array from malloc, NULL before the game starts

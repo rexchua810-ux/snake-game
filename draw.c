@@ -19,10 +19,11 @@ static void drawNeonText(const char *text, int y, int size, Color color)
 {
     int textWidth = MeasureText(text, size);
     int x = (SCREEN_W - textWidth) / 2;
-    DrawText(text, x - 2, y, size, Fade(color, 0.3f));
-    DrawText(text, x + 2, y, size, Fade(color, 0.3f));
-    DrawText(text, x, y - 2, size, Fade(color, 0.3f));
-    DrawText(text, x, y + 2, size, Fade(color, 0.3f));
+    Color glow = Fade(color, 0.3f * color.a / 255.0f);   // the glow fades together with the text
+    DrawText(text, x - 2, y, size, glow);
+    DrawText(text, x + 2, y, size, glow);
+    DrawText(text, x, y - 2, size, glow);
+    DrawText(text, x, y + 2, size, glow);
     DrawText(text, x, y, size, color);
 }
 
@@ -409,7 +410,7 @@ static void drawItems(Game *g)
     }
 }
 
-//   map border: neon purple (stands out against the green floor)
+// map border: neon purple (stands out against the green floor)
 //   solid line in Classic (a wall), dashed line in No Walls (can pass through)
 static void drawBorder(Game *g)
 {
@@ -453,16 +454,130 @@ static void drawPauseScreen(Game *g)
         drawCenterText("N: Music OFF", SCREEN_H / 2 + 50, 20, DIM_TEXT);
 }
 
-// end screen: win or lose, then ask to restart, go to the menu or quit
+// limit a value to 0 ~ 1 (used for animation progress)
+static float clamp01(float v)
+{
+    if (v < 0) return 0;
+    if (v > 1) return 1;
+    return v;
+}
+
+// small icon in front of a stat row: an image if there is one, otherwise a colored square
+static void drawStatIcon(Texture2D texture, int x, int y, Color color, float alpha)
+{
+    Rectangle dest = { x, y, 22, 22 };
+    if (texture.id > 0)
+    {
+        Rectangle source = { 0, 0, texture.width, texture.height };
+        DrawTexturePro(texture, source, dest, (Vector2){ 0, 0 }, 0, Fade(WHITE, alpha));
+    }
+    else
+    {
+        DrawRectangle(x + 5, y + 5, 12, 12, Fade(color, alpha));
+    }
+}
+
+// one line of the end-screen stats: icon, label, and a value that counts up from 0
+//   progress (0 ~ 1) = how far the count-up animation has gone
+static void drawStatRow(Texture2D icon, const char *label, int value, int y, Color color,
+                        float alpha, float progress)
+{
+    drawStatIcon(icon, 145, y - 1, color, alpha);
+    DrawText(label, 178, y, 20, Fade(DIM_TEXT, alpha));
+    const char *text = TextFormat("%d", (int)(value * progress + 0.5f));
+    DrawText(text, 455 - MeasureText(text, 20), y, 20, Fade(color, alpha));
+}
+
+// L-shaped neon brackets on the four corners of a rectangle (a cyberpunk "frame" look)
+static void drawCornerBrackets(Rectangle r, float length, float thick, Color color)
+{
+    float right = r.x + r.width, bottom = r.y + r.height;
+    DrawRectangleRec((Rectangle){ r.x, r.y, length, thick }, color);                 // top-left
+    DrawRectangleRec((Rectangle){ r.x, r.y, thick, length }, color);
+    DrawRectangleRec((Rectangle){ right - length, r.y, length, thick }, color);      // top-right
+    DrawRectangleRec((Rectangle){ right - thick, r.y, thick, length }, color);
+    DrawRectangleRec((Rectangle){ r.x, bottom - thick, length, thick }, color);      // bottom-left
+    DrawRectangleRec((Rectangle){ r.x, bottom - length, thick, length }, color);
+    // bottom-right
+    DrawRectangleRec((Rectangle){ right - length, bottom - thick, length, thick }, color);
+    DrawRectangleRec((Rectangle){ right - thick, bottom - length, thick, length }, color);
+}
+
+// a key shown as a small button, e.g. [R] Restart
+static void drawKeyButton(const char *key, const char *word, int centerX, int y, Color color,
+                          float alpha)
+{
+    int width = 112, height = 30;
+    Rectangle box = { centerX - width / 2, y, width, height };
+    DrawRectangleRec(box, Fade(color, 0.12f * alpha));
+    DrawRectangleLinesEx(box, 1, Fade(color, 0.8f * alpha));
+    const char *text = TextFormat("%s %s", key, word);
+    int textX = centerX - MeasureText(text, 18) / 2;
+    DrawText(key, textX, y + 6, 18, Fade(color, alpha));                     // the key glows
+    DrawText(word, textX + MeasureText(key, 18) + MeasureText(" ", 18), y + 6, 18,
+             Fade(WHITE, alpha));
+}
+
+// end screen: an animated neon panel with the result, this round's stats and the keys
+//   0.0 ~ 0.35 s: the panel grows from the center
+//   0.3 ~ 0.6 s: the text fades in
+//   0.4 ~ 1.2 s: the numbers count up from 0
 static void drawEndScreen(Game *g)
 {
-    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.6f));
-    int midY = SCREEN_H / 2;
+    float t = g->endTimer;
+    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.7f * clamp01(t / 0.3f)));
+
+    const char *title = "GAME OVER";
+    Color color = NEON_RED;
     if (g->state == WIN)
-        drawNeonText("YOU WIN!", midY - 40, 40, NEON_YELLOW);
-    else
-        drawNeonText("GAME OVER", midY - 40, 40, NEON_RED);
-    drawCenterText("R: Restart   M: Menu   Q: Quit", midY + 20, 20, WHITE);
+    {
+        title = "YOU WIN!";
+        color = NEON_YELLOW;
+        drawEffects(g);         // fireworks on top of the dark layer
+    }
+
+    // panel: grows from the center ("ease out": fast at first, slow at the end)
+    float grow = clamp01(t / 0.35f);
+    grow = 1 - (1 - grow) * (1 - grow);
+    Rectangle full = { 100, 140, 400, 400 };
+    Rectangle panel = { 300 - full.width / 2 * grow, 340 - full.height / 2 * grow,
+                        full.width * grow, full.height * grow };
+    DrawRectangleRec(panel, Fade(BG_COLOR, 0.95f));
+    for (int y = panel.y; y < panel.y + panel.height; y += 3)        // faint scanlines
+        DrawLine(panel.x, y, panel.x + panel.width, y, Fade(BLACK, 0.25f));
+    DrawRectangleLinesEx(panel, 1, Fade(color, 0.5f));
+    drawCornerBrackets(panel, 26, 4, color);
+
+    float alpha = clamp01((t - 0.3f) / 0.3f);      // text fade-in
+    if (alpha <= 0)
+        return;
+    float count = clamp01((t - 0.4f) / 0.8f);      // number count-up
+
+    // title: its size slowly "breathes" between 44 and 48
+    float pulse = 0.5f + 0.5f * sinf(GetTime() * 4);
+    int size = 44 + (int)(4 * pulse);
+    drawNeonText(title, 188 - size / 2, size, Fade(color, alpha));
+    DrawLine(140, 232, 460, 232, Fade(color, 0.5f * alpha));          // divider
+
+    // this round's stats
+    Textures *tx = &g->textures;
+    Texture2D none = { 0 };
+    drawStatRow(none, "Score", g->score, 250, WHITE, alpha, count);
+    drawStatRow(none, "Best", g->bestScore[g->mode], 282, NEON_CYAN, alpha, count);
+    drawStatRow(none, "Level", g->level, 314, NEON_YELLOW, alpha, count);
+    drawStatRow(tx->body, "Length", g->snake.length, 346, NEON_PURPLE, alpha, count);
+    drawStatRow(tx->apple, "Apples", g->applesEaten, 378, NEON_RED, alpha, count);
+    DrawCircle(156, 421, 13, Fade(GOLD_COLOR, 0.35f * alpha));        // golden glow behind the icon
+    drawStatRow(tx->apple, "Golden apples", g->goldenEaten, 410, GOLD_COLOR, alpha, count);
+
+    // new best score: blinks after the numbers finish counting
+    if (g->newBest && count >= 1 && (int)(GetTime() * 3) % 2 == 0)
+        drawNeonText("NEW BEST!", 444, 24, NEON_PINK);
+
+    DrawLine(140, 478, 460, 478, Fade(color, 0.5f * alpha));          // divider
+    drawKeyButton("R", "Restart", 175, 494, NEON_CYAN, alpha);
+    drawKeyButton("M", "Menu", 300, 494, NEON_PURPLE, alpha);
+    drawKeyButton("Q", "Quit", 425, 494, NEON_PINK, alpha);
 }
 
 // draw the game screen, from the bottom layer to the top layer

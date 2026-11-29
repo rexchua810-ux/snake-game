@@ -50,6 +50,9 @@ static void resetGame(Game *g)
     g->message[0] = '\0';     // clear the message
     g->messageTimer = 0;
     g->level = 1;
+    g->applesEaten = 0;
+    g->goldenEaten = 0;
+    g->newBest = 0;
     g->paused = 0;
 
     // remove the golden apple and all effects
@@ -147,6 +150,18 @@ static void applyBooster(Game *g)
     }
 }
 
+// the round is over (state = WIN or LOSE): remember a new best score for this mode
+static void finishGame(Game *g, int state)
+{
+    g->state = state;
+    g->endTimer = 0;            // start the end-screen animation
+    if (g->score > g->bestScore[g->mode])
+    {
+        g->bestScore[g->mode] = g->score;
+        g->newBest = 1;
+    }
+}
+
 // crash: lose a life. With lives left, restart from the start position; with none left, the game
 //   is lost
 static void loseLife(Game *g)
@@ -157,7 +172,7 @@ static void loseLife(Game *g)
     g->lives--;
     if (g->lives <= 0)
     {
-        g->state = LOSE;
+        finishGame(g, LOSE);
     }
     else
     {
@@ -205,7 +220,7 @@ float getMoveTime(Game *g)
     float moveTime = MOVE_TIME - (g->level - 1) * LEVEL_SPEEDUP;
     if (moveTime < MIN_MOVE_TIME)
         moveTime = MIN_MOVE_TIME;
-    if (g->speedTimer > 0)      // speed booster: twice as fast
+    if (g->speedTimer > 0)      // speed booster: BOOST_FACTOR times faster
         moveTime = moveTime / BOOST_FACTOR;
     return moveTime;
 }
@@ -256,6 +271,7 @@ static void eatItem(Game *g, int x, int y, int item)
     if (item == FOOD)
     {
         g->score++;
+        g->applesEaten++;
         PlaySound(g->sounds.eat);
         spawnBurst(g, x, y, NEON_RED);             // red particle burst
         addPopup(g, x, y, "+1", NEON_YELLOW);      // "+1" floats up
@@ -263,6 +279,7 @@ static void eatItem(Game *g, int x, int y, int item)
     else if (item == GOLDEN)
     {
         g->score += GOLDEN_POINTS;
+        g->goldenEaten++;
         PlaySound(g->sounds.golden);
         g->goldenTimer = 0;
         spawnBurst(g, x, y, GOLD_COLOR);
@@ -318,7 +335,7 @@ static void afterEating(Game *g, int item)
     {
         if (g->score >= WIN_SCORE)              // enough points: win
         {
-            g->state = WIN;
+            finishGame(g, WIN);
             PlaySound(g->sounds.win);
             return;
         }
@@ -427,6 +444,14 @@ int updateGame(Game *g)
     else  // LOSE or WIN
     {
         updateEffects(g, GetFrameTime());   // let shake and particles finish on the end screen too
+        g->endTimer += GetFrameTime();      // drives the end-screen animation
+
+        // win: celebrate with fireworks bursting at random cells
+        if (g->state == WIN && rand() % 8 == 0)
+        {
+            Color colors[4] = { NEON_PINK, NEON_CYAN, NEON_YELLOW, NEON_PURPLE };
+            spawnBurst(g, rand() % g->width, rand() % g->height, colors[rand() % 4]);
+        }
         if (IsKeyPressed(KEY_R))
             resetGame(g);
         // back to the start menu (the size will be chosen again, so free the memory first)
