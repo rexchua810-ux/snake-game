@@ -206,7 +206,7 @@ float getMoveTime(Game *g)
     if (moveTime < MIN_MOVE_TIME)
         moveTime = MIN_MOVE_TIME;
     if (g->speedTimer > 0)      // speed booster: twice as fast
-        moveTime = moveTime / 2;
+        moveTime = moveTime / BOOST_FACTOR;
     return moveTime;
 }
 

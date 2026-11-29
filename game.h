@@ -16,9 +16,10 @@
 
 // ===== Game values (good ones to change live in the walkthrough video) =====
 #define MOVE_TIME     0.15f // seconds per step (smaller = faster)
-#define WIN_SCORE     20    // eat 20 food items to win
+#define WIN_SCORE     15    // reach 15 points to win
 #define OBSTACLE_RATE 50    // about 1 obstacle per 50 cells (bigger = fewer)
-#define BOOST_TIME    5.0f  // how many seconds the speed boost lasts
+#define BOOST_TIME    3.0f  // how many seconds the speed boost lasts
+#define BOOST_FACTOR  1.5f  // the speed boost makes the snake this many times faster
 #define SHRINK_AMOUNT 3     // how many segments the size reducer removes
 #define MIN_LENGTH    3     // shortest possible snake length
 #define START_LIVES   1     // number of lives at the start
@@ -29,9 +30,9 @@
 
 // Levels
 #define FOODS_PER_LEVEL 5      // level up every 5 food items
-#define LEVEL_SPEEDUP   0.015f // each level waits 0.015 s less per step (faster)
-#define MIN_MOVE_TIME   0.06f  // fastest allowed speed
-#define LEVEL_OBSTACLES 2      // 2 more obstacles every level
+#define LEVEL_SPEEDUP   0.008f // each level waits 0.008 s less per step (faster)
+#define MIN_MOVE_TIME   0.09f  // fastest allowed speed
+#define LEVEL_OBSTACLES 1      // 1 more obstacles every level
 
 // Golden apple
 // after each normal apple there is a 1 in 4 chance a golden apple appears
