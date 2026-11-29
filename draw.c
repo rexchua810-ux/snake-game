@@ -2,7 +2,7 @@
 // AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdlib.h>   // rand
-#include <math.h>     // sinf, cosf, ceilf
+#include <math.h>     // sinf, cosf, ceilf, fmodf
 #include "game.h"
 
 // ================= Drawing =================
@@ -346,6 +346,33 @@ static void drawGoldenApple(Game *g, int x, int y)
     }
 }
 
+// background behind the map (seen around its edges): a slowly scrolling neon grid
+//   and twinkling stars
+static void drawBackground(void)
+{
+    // grid: vertical lines stay still, horizontal lines scroll down 12 pixels per second
+    Color line = Fade(NEON_PURPLE, 0.3f);
+    for (int x = 0; x <= SCREEN_W; x += 40)
+        DrawLine(x, HUD_H, x, SCREEN_H, line);
+    float offset = fmodf(GetTime() * 12, 40);           // 0 ~ 40, then starts again
+    for (float y = HUD_H + offset; y < SCREEN_H; y += 40)
+        DrawLine(0, y, SCREEN_W, y, line);
+
+    // stars: fixed "random-looking" positions from simple arithmetic (no rand(), so they
+    //   stay in the same place every frame), each twinkling at its own rhythm
+    for (int i = 0; i < 40; i++)
+    {
+        int x = (i * 97) % SCREEN_W;
+        int y = HUD_H + (i * 53 + 17) % (SCREEN_H - HUD_H);
+        float alpha = 0.6f + 0.4f * sinf(GetTime() * 2 + i);       // 0.2 ~ 1
+        Color color = NEON_CYAN;
+        if (i % 2 == 0)
+            color = NEON_PINK;
+        DrawCircle(x, y, 4, Fade(color, 0.25f * alpha));          // soft glow
+        DrawRectangle(x - 1, y - 1, 3, 3, Fade(color, alpha));     // the star itself
+    }
+}
+
 // floor: use floor.png if it exists, otherwise draw metal plates in code
 static void drawFloor(Game *g)
 {
@@ -645,6 +672,7 @@ static void drawCountdown(Game *g)
 // draw the game screen, from the bottom layer to the top layer
 static void drawPlaying(Game *g)
 {
+    drawBackground();
     drawFloor(g);
     drawEnergyGrid(g);
     drawItems(g);
