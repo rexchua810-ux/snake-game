@@ -240,6 +240,19 @@ void loadTextures(Textures *t)
     t->obstacle = loadImage("assets/obstacle.png");
     t->floor    = loadImage("assets/floor.png");
     t->cover    = loadImage("assets/cover.png");
+
+    // font: load it big (64) so it stays sharp when drawn at any size
+    if (FileExists(FONT_FILE))
+    {
+        t->font = LoadFontEx(FONT_FILE, 64, NULL, 0);
+        SetTextureFilter(t->font.texture, TEXTURE_FILTER_BILINEAR);
+        t->hasFont = 1;
+    }
+    else
+    {
+        t->font = GetFontDefault();             // no font file: use Raylib's built-in font
+        t->hasFont = 0;
+    }
 }
 
 // free all images (id 0 = not loaded, nothing to free)
@@ -254,4 +267,5 @@ void unloadTextures(Textures *t)
     if (t->obstacle.id > 0) UnloadTexture(t->obstacle);
     if (t->floor.id > 0)    UnloadTexture(t->floor);
     if (t->cover.id > 0)    UnloadTexture(t->cover);
+    if (t->hasFont)         UnloadFont(t->font);   // the default font belongs to Raylib
 }

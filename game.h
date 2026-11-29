@@ -56,6 +56,10 @@
 // new obstacles must be at least this far from the head, so they never appear right in front of it
 #define SAFE_DISTANCE   4
 
+// ===== Font =====
+#define FONT_FILE  "assets/VT323-Regular.ttf"   // pixel font (SIL Open Font License, see OFL.txt)
+#define FONT_SCALE 1.4f     // VT323 looks smaller than Raylib's default font at the same size
+
 // ===== Saved records =====
 #define HIGHSCORE_FILE "highscore.txt"   // best scores are saved here (Classic and Endless)
 
@@ -173,6 +177,8 @@ typedef struct {
     Texture2D floor;     // floor (optional; if missing, the code draws metal plates)
     // start menu cover (600x660, middle panel left empty, the code writes the text)
     Texture2D cover;
+    Font font;           // game font (VT323), or Raylib's default font if the file is missing
+    int hasFont;         // 1 = font loaded from the assets folder (must be unloaded at the end)
 } Textures;
 
 // all game data lives here, grouped by topic
@@ -258,6 +264,8 @@ void unloadTextures(Textures *t);
 // draw.c: drawing and the window
 void openWindow(void);
 void drawGame(Game *g, RenderTexture2D canvas);
+void drawGameText(Game *g, const char *text, float x, float y, float size, Color color);
+int measureGameText(Game *g, const char *text, float size);
 
 // effects.c: particles, floating text, shake, flash, background music
 void spawnBurst(Game *g, int cellX, int cellY, Color color);

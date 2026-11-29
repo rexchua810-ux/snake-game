@@ -111,8 +111,8 @@ void drawEffects(Game *g)
         if (p->life <= 0)
             continue;
         float alpha = p->life / POPUP_LIFE;
-        int width = MeasureText(p->text, 22);
-        DrawText(p->text, p->x - width / 2, p->y, 22, Fade(p->color, alpha));
+        int width = measureGameText(g, p->text, 22);
+        drawGameText(g, p->text, p->x - width / 2, p->y, 22, Fade(p->color, alpha));
     }
 
     // red flash: cover the whole screen with red that slowly fades

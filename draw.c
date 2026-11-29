@@ -7,24 +7,45 @@
 
 // ================= Drawing =================
 
-// draw text centered horizontally
-static void drawCenterText(const char *text, int y, int size, Color color)
+// draw text with the game font. VT323 is drawn FONT_SCALE times bigger (it looks smaller) and
+//   moved up a little so it stays centered on the same line as Raylib's default font
+void drawGameText(Game *g, const char *text, float x, float y, float size, Color color)
 {
-    int textWidth = MeasureText(text, size);
-    DrawText(text, (SCREEN_W - textWidth) / 2, y, size, color);
+    if (!g->textures.hasFont)
+    {
+        DrawText(text, x, y, size, color);
+        return;
+    }
+    float bigSize = size * FONT_SCALE;
+    DrawTextEx(g->textures.font, text, (Vector2){ x, y - (bigSize - size) / 2 }, bigSize, 1, color);
+}
+
+// width of a text in pixels, measured with the same font and size as drawGameText
+int measureGameText(Game *g, const char *text, float size)
+{
+    if (!g->textures.hasFont)
+        return MeasureText(text, size);
+    return (int)MeasureTextEx(g->textures.font, text, size * FONT_SCALE, 1).x;
+}
+
+// draw text centered horizontally
+static void drawCenterText(Game *g, const char *text, int y, int size, Color color)
+{
+    int textWidth = measureGameText(g, text, size);
+    drawGameText(g, text, (SCREEN_W - textWidth) / 2, y, size, color);
 }
 
 // glowing text: draw a few semi-transparent copies around it as the "glow", then the text itself
-static void drawNeonText(const char *text, int y, int size, Color color)
+static void drawNeonText(Game *g, const char *text, int y, int size, Color color)
 {
-    int textWidth = MeasureText(text, size);
+    int textWidth = measureGameText(g, text, size);
     int x = (SCREEN_W - textWidth) / 2;
     Color glow = Fade(color, 0.3f * color.a / 255.0f);   // the glow fades together with the text
-    DrawText(text, x - 2, y, size, glow);
-    DrawText(text, x + 2, y, size, glow);
-    DrawText(text, x, y - 2, size, glow);
-    DrawText(text, x, y + 2, size, glow);
-    DrawText(text, x, y, size, color);
+    drawGameText(g, text, x - 2, y, size, glow);
+    drawGameText(g, text, x + 2, y, size, glow);
+    drawGameText(g, text, x, y - 2, size, glow);
+    drawGameText(g, text, x, y + 2, size, glow);
+    drawGameText(g, text, x, y, size, color);
 }
 
 // direction → rotation angle (images face right, other directions are rotated)
@@ -271,9 +292,9 @@ static void drawMenuRows(Game *g, int firstY, int gap, int size)
     for (int i = 0; i < 3; i++)
     {
         if (i == g->menuSelected)
-            drawNeonText(rows[i], firstY + i * gap, size, NEON_CYAN);   // the selected one glows
+            drawNeonText(g, rows[i], firstY + i * gap, size, NEON_CYAN);   // the selected one glows
         else
-            drawCenterText(rows[i], firstY + i * gap, size, DIM_TEXT);
+            drawCenterText(g, rows[i], firstY + i * gap, size, DIM_TEXT);
     }
 }
 
@@ -298,22 +319,22 @@ static void drawMenu(Game *g)
         DrawTexturePro(cover, source, dest, (Vector2){ 0, 0 }, 0, WHITE);
 
         drawMenuRows(g, 252, 38, 24);
-        drawCenterText(TextFormat("Best score: %d", g->bestScore[g->mode]), 372, 16, NEON_CYAN);
-        drawCenterText(modeHint(g), 398, 16, NEON_PURPLE);
-        drawCenterText(g->menuError, 428, 16, NEON_RED);
+        drawCenterText(g, TextFormat("Best score: %d", g->bestScore[g->mode]), 372, 16, NEON_CYAN);
+        drawCenterText(g, modeHint(g), 398, 16, NEON_PURPLE);
+        drawCenterText(g, g->menuError, 428, 16, NEON_RED);
         return;
     }
 
     // no cover image: draw it in code
-    drawNeonText("NEON SNAKE", 80, 60, NEON_PINK);
+    drawNeonText(g, "NEON SNAKE", 80, 60, NEON_PINK);
     drawMenuRows(g, 230, 60, 30);
-    drawCenterText(modeHint(g), 420, 20, NEON_PURPLE);
-    drawCenterText(TextFormat("Best score: %d", g->bestScore[g->mode]), 445, 20, NEON_CYAN);
-    drawCenterText(g->menuError, 470, 20, NEON_RED);
+    drawCenterText(g, modeHint(g), 420, 20, NEON_PURPLE);
+    drawCenterText(g, TextFormat("Best score: %d", g->bestScore[g->mode]), 445, 20, NEON_CYAN);
+    drawCenterText(g, g->menuError, 470, 20, NEON_RED);
 
-    drawCenterText(TextFormat("Map size: %d - %d", MIN_SIZE, MAX_SIZE), 540, 20, DIM_TEXT);
-    drawCenterText("UP/DOWN: select   LEFT/RIGHT or 0-9: change", 570, 20, DIM_TEXT);
-    drawNeonText("ENTER: start", 600, 20, NEON_YELLOW);
+    drawCenterText(g, TextFormat("Map size: %d - %d", MIN_SIZE, MAX_SIZE), 540, 20, DIM_TEXT);
+    drawCenterText(g, "UP/DOWN: select   LEFT/RIGHT or 0-9: change", 570, 20, DIM_TEXT);
+    drawNeonText(g, "ENTER: start", 600, 20, NEON_YELLOW);
 }
 
 // golden apple: a "breathing" golden glow, small stars circling it, and a timer ring that
@@ -465,7 +486,7 @@ static void drawLives(Game *g, float x, float y)
     if (g->lives > 4)
     {
         drawHeart(x, y, 16 * pop, NEON_PINK);
-        DrawText(TextFormat("x %d", g->lives), x + 14, y - 9, 18, NEON_PINK);
+        drawGameText(g, TextFormat("x %d", g->lives), x + 14, y - 9, 18, NEON_PINK);
         return;
     }
     for (int i = 0; i < g->lives; i++)
@@ -479,10 +500,10 @@ static void drawLives(Game *g, float x, float y)
 
 // a small timer bar in the top bar: label, then a bar that shrinks from full to empty
 //   left = how much time is left (1 = full, 0 = empty)
-static void drawTimerBar(const char *label, float left, int x, int y, Color color)
+static void drawTimerBar(Game *g, const char *label, float left, int x, int y, Color color)
 {
-    DrawText(label, x, y, 18, color);
-    Rectangle bar = { x + MeasureText(label, 18) + 10, y + 4, 110, 10 };
+    drawGameText(g, label, x, y, 18, color);
+    Rectangle bar = { x + measureGameText(g, label, 18) + 10, y + 4, 110, 10 };
     DrawRectangleRec(bar, Fade(color, 0.2f));                                  // empty part
     DrawRectangleRec((Rectangle){ bar.x, bar.y, bar.width * left, bar.height }, color);
     DrawRectangleLinesEx(bar, 1, color);
@@ -495,34 +516,35 @@ static void drawHud(Game *g)
 {
     // row 1
     if (g->mode == CLASSIC)       // Classic shows the goal, Endless has none
-        DrawText(TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 8, 18, NEON_CYAN);
+        drawGameText(g, TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 8, 18, NEON_CYAN);
     else
-        DrawText(TextFormat("Score: %d", g->score), 10, 8, 18, NEON_CYAN);
+        drawGameText(g, TextFormat("Score: %d", g->score), 10, 8, 18, NEON_CYAN);
 
     // best score: turns pink with "NEW!" as soon as this round beats the saved record
     int best = g->bestScore[g->mode];
     if (g->score > best)
-        DrawText(TextFormat("Best: %d NEW!", g->score), 230, 8, 18, NEON_PINK);
+        drawGameText(g, TextFormat("Best: %d NEW!", g->score), 230, 8, 18, NEON_PINK);
     else
-        DrawText(TextFormat("Best: %d", best), 230, 8, 18, NEON_CYAN);
+        drawGameText(g, TextFormat("Best: %d", best), 230, 8, 18, NEON_CYAN);
 
-    DrawText(TextFormat("Level: %d", g->level), 430, 8, 18, NEON_YELLOW);
+    drawGameText(g, TextFormat("Level: %d", g->level), 430, 8, 18, NEON_YELLOW);
 
     // row 2
-    DrawText("Lives:", 10, 33, 18, NEON_PINK);
-    drawLives(g, 10 + MeasureText("Lives:", 18) + 18, 42);
+    drawGameText(g, "Lives:", 10, 33, 18, NEON_PINK);
+    drawLives(g, 10 + measureGameText(g, "Lives:", 18) + 18, 42);
 
     // how long the speed boost or the invincibility after a respawn still lasts
     if (g->speedTimer > 0)
-        drawTimerBar("Speed", g->speedTimer / BOOST_TIME, 230, 33, NEON_YELLOW);
+        drawTimerBar(g, "Speed", g->speedTimer / BOOST_TIME, 230, 33, NEON_YELLOW);
     else if (g->invincibleTimer > 0 && g->countdown <= 0)
-        drawTimerBar("Shield", g->invincibleTimer / INVINCIBLE_TIME, 230, 33, NEON_CYAN);
-    DrawText("P: Pause", SCREEN_W - 10 - MeasureText("P: Pause", 18), 33, 18, DIM_TEXT);
+        drawTimerBar(g, "Shield", g->invincibleTimer / INVINCIBLE_TIME, 230, 33, NEON_CYAN);
+    int pauseX = SCREEN_W - 10 - measureGameText(g, "P: Pause", 18);   // right-aligned
+    drawGameText(g, "P: Pause", pauseX, 33, 18, DIM_TEXT);
 
     DrawLine(0, HUD_H - 1, SCREEN_W, HUD_H - 1, Fade(NEON_PINK, 0.5f));
 
     if (g->messageTimer > 0)
-        drawNeonText(g->message, HUD_H + 20, 30, NEON_YELLOW);
+        drawNeonText(g, g->message, HUD_H + 20, 30, NEON_YELLOW);
 }
 
 // limit a value to 0 ~ 1 (used for animation progress)
@@ -550,13 +572,13 @@ static void drawStatIcon(Texture2D texture, int x, int y, Color color, float alp
 
 // one line of the end-screen stats: icon, label, and a value that counts up from 0
 //   progress (0 ~ 1) = how far the count-up animation has gone
-static void drawStatRow(Texture2D icon, const char *label, int value, int y, Color color,
+static void drawStatRow(Game *g, Texture2D icon, const char *label, int value, int y, Color color,
                         float alpha, float progress)
 {
     drawStatIcon(icon, 145, y - 1, color, alpha);
-    DrawText(label, 178, y, 20, Fade(DIM_TEXT, alpha));
+    drawGameText(g, label, 178, y, 20, Fade(DIM_TEXT, alpha));
     const char *text = TextFormat("%d", (int)(value * progress + 0.5f));
-    DrawText(text, 455 - MeasureText(text, 20), y, 20, Fade(color, alpha));
+    drawGameText(g, text, 455 - measureGameText(g, text, 20), y, 20, Fade(color, alpha));
 }
 
 // L-shaped neon brackets on the four corners of a rectangle (a cyberpunk "frame" look)
@@ -575,18 +597,18 @@ static void drawCornerBrackets(Rectangle r, float length, float thick, Color col
 }
 
 // a key shown as a small button, e.g. [R] Restart
-static void drawKeyButton(const char *key, const char *word, int centerX, int y, Color color,
-                          float alpha)
+static void drawKeyButton(Game *g, const char *key, const char *word, int centerX, int y,
+                          Color color, float alpha)
 {
     int width = 112, height = 30;
     Rectangle box = { centerX - width / 2, y, width, height };
     DrawRectangleRec(box, Fade(color, 0.12f * alpha));
     DrawRectangleLinesEx(box, 1, Fade(color, 0.8f * alpha));
     const char *text = TextFormat("%s %s", key, word);
-    int textX = centerX - MeasureText(text, 18) / 2;
-    DrawText(key, textX, y + 6, 18, Fade(color, alpha));                     // the key glows
-    DrawText(word, textX + MeasureText(key, 18) + MeasureText(" ", 18), y + 6, 18,
-             Fade(WHITE, alpha));
+    int textX = centerX - measureGameText(g, text, 18) / 2;
+    drawGameText(g, key, textX, y + 6, 18, Fade(color, alpha));                     // the key glows
+    int wordX = textX + measureGameText(g, key, 18) + measureGameText(g, " ", 18);
+    drawGameText(g, word, wordX, y + 6, 18, Fade(WHITE, alpha));
 }
 
 // a neon panel: dark background, faint scanlines, thin border and corner brackets
@@ -608,24 +630,24 @@ static void drawPauseScreen(Game *g)
     // title: its size slowly "breathes" between 40 and 44
     float pulse = 0.5f + 0.5f * sinf(GetTime() * 4);
     int size = 40 + (int)(4 * pulse);
-    drawNeonText("PAUSED", 232 - size / 2, size, NEON_CYAN);
+    drawNeonText(g, "PAUSED", 232 - size / 2, size, NEON_CYAN);
     DrawLine(140, 268, 460, 268, Fade(NEON_CYAN, 0.5f));             // divider
 
     // the current round
     Texture2D none = { 0 };
-    drawStatRow(none, "Score", g->score, 286, WHITE, 1, 1);
-    drawStatRow(none, "Best", g->bestScore[g->mode], 318, NEON_CYAN, 1, 1);
-    drawStatRow(none, "Level", g->level, 350, NEON_YELLOW, 1, 1);
+    drawStatRow(g, none, "Score", g->score, 286, WHITE, 1, 1);
+    drawStatRow(g, none, "Best", g->bestScore[g->mode], 318, NEON_CYAN, 1, 1);
+    drawStatRow(g, none, "Level", g->level, 350, NEON_YELLOW, 1, 1);
 
     DrawLine(140, 386, 460, 386, Fade(NEON_CYAN, 0.5f));             // divider
-    drawKeyButton("P", "Resume", 175, 402, NEON_CYAN, 1);
-    drawKeyButton("R", "Restart", 300, 402, NEON_PURPLE, 1);
-    drawKeyButton("M", "Menu", 425, 402, NEON_PINK, 1);
+    drawKeyButton(g, "P", "Resume", 175, 402, NEON_CYAN, 1);
+    drawKeyButton(g, "R", "Restart", 300, 402, NEON_PURPLE, 1);
+    drawKeyButton(g, "M", "Menu", 425, 402, NEON_PINK, 1);
 
     if (g->musicOn)
-        drawCenterText("N: Music ON", 452, 18, DIM_TEXT);
+        drawCenterText(g, "N: Music ON", 452, 18, DIM_TEXT);
     else
-        drawCenterText("N: Music OFF", 452, 18, DIM_TEXT);
+        drawCenterText(g, "N: Music OFF", 452, 18, DIM_TEXT);
 }
 
 // end screen: an animated neon panel with the result, this round's stats and the keys
@@ -662,28 +684,28 @@ static void drawEndScreen(Game *g)
     // title: its size slowly "breathes" between 44 and 48
     float pulse = 0.5f + 0.5f * sinf(GetTime() * 4);
     int size = 44 + (int)(4 * pulse);
-    drawNeonText(title, 188 - size / 2, size, Fade(color, alpha));
+    drawNeonText(g, title, 188 - size / 2, size, Fade(color, alpha));
     DrawLine(140, 232, 460, 232, Fade(color, 0.5f * alpha));          // divider
 
     // this round's stats
     Textures *tx = &g->textures;
     Texture2D none = { 0 };
-    drawStatRow(none, "Score", g->score, 250, WHITE, alpha, count);
-    drawStatRow(none, "Best", g->bestScore[g->mode], 282, NEON_CYAN, alpha, count);
-    drawStatRow(none, "Level", g->level, 314, NEON_YELLOW, alpha, count);
-    drawStatRow(tx->body, "Length", g->snake.length, 346, NEON_PURPLE, alpha, count);
-    drawStatRow(tx->apple, "Apples", g->applesEaten, 378, NEON_RED, alpha, count);
+    drawStatRow(g, none, "Score", g->score, 250, WHITE, alpha, count);
+    drawStatRow(g, none, "Best", g->bestScore[g->mode], 282, NEON_CYAN, alpha, count);
+    drawStatRow(g, none, "Level", g->level, 314, NEON_YELLOW, alpha, count);
+    drawStatRow(g, tx->body, "Length", g->snake.length, 346, NEON_PURPLE, alpha, count);
+    drawStatRow(g, tx->apple, "Apples", g->applesEaten, 378, NEON_RED, alpha, count);
     DrawCircle(156, 421, 13, Fade(GOLD_COLOR, 0.35f * alpha));        // golden glow behind the icon
-    drawStatRow(tx->apple, "Golden apples", g->goldenEaten, 410, GOLD_COLOR, alpha, count);
+    drawStatRow(g, tx->apple, "Golden apples", g->goldenEaten, 410, GOLD_COLOR, alpha, count);
 
     // new best score: blinks after the numbers finish counting
     if (g->newBest && count >= 1 && (int)(GetTime() * 3) % 2 == 0)
-        drawNeonText("NEW BEST!", 444, 24, NEON_PINK);
+        drawNeonText(g, "NEW BEST!", 444, 24, NEON_PINK);
 
     DrawLine(140, 478, 460, 478, Fade(color, 0.5f * alpha));          // divider
-    drawKeyButton("R", "Restart", 175, 494, NEON_CYAN, alpha);
-    drawKeyButton("M", "Menu", 300, 494, NEON_PURPLE, alpha);
-    drawKeyButton("Q", "Quit", 425, 494, NEON_PINK, alpha);
+    drawKeyButton(g, "R", "Restart", 175, 494, NEON_CYAN, alpha);
+    drawKeyButton(g, "M", "Menu", 300, 494, NEON_PURPLE, alpha);
+    drawKeyButton(g, "Q", "Quit", 425, 494, NEON_PINK, alpha);
 }
 
 // 3-2-1 countdown in the middle of the map: each number starts big and shrinks while fading
@@ -693,7 +715,7 @@ static void drawCountdown(Game *g)
     float part = g->countdown - (number - 1);           // 1 → 0 during each second
     int size = 70 + (int)(50 * part);
     Color color = Fade(NEON_CYAN, 0.3f + 0.7f * part);
-    drawNeonText(TextFormat("%d", number), HUD_H + BOARD / 2 - size / 2, size, color);
+    drawNeonText(g, TextFormat("%d", number), HUD_H + BOARD / 2 - size / 2, size, color);
 }
 
 // draw the game screen, from the bottom layer to the top layer
