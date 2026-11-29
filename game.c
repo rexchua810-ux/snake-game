@@ -109,6 +109,31 @@ void freeGame(Game *g)
     g->map = NULL;
 }
 
+// read the best scores from HIGHSCORE_FILE (the file holds two numbers: Classic and Endless)
+//   if the file does not exist yet (first time playing), the best scores stay 0
+static void loadHighScores(Game *g)
+{
+    FILE *file = fopen(HIGHSCORE_FILE, "r");
+    if (file == NULL)
+        return;
+    if (fscanf(file, "%d %d", &g->bestScore[CLASSIC], &g->bestScore[ENDLESS]) != 2)
+    {
+        g->bestScore[CLASSIC] = 0;      // the file is damaged: start again from 0
+        g->bestScore[ENDLESS] = 0;
+    }
+    fclose(file);
+}
+
+// write both best scores into HIGHSCORE_FILE (replaces the old content)
+static void saveHighScores(Game *g)
+{
+    FILE *file = fopen(HIGHSCORE_FILE, "w");
+    if (file == NULL)
+        return;                         // could not create the file: just don't save
+    fprintf(file, "%d %d\n", g->bestScore[CLASSIC], g->bestScore[ENDLESS]);
+    fclose(file);
+}
+
 // program start: set default values and show the start menu
 void initGame(Game *g)
 {
@@ -120,6 +145,7 @@ void initGame(Game *g)
     g->menuSelected = 0;
     g->menuError = "";
     g->musicOn = 1;            // background music is on from the start
+    loadHighScores(g);         // best scores from earlier games
 }
 
 // ================= Boosters and lives =================
@@ -162,6 +188,7 @@ static void finishGame(Game *g, int state)
     {
         g->bestScore[g->mode] = g->score;
         g->newBest = 1;
+        saveHighScores(g);      // keep the new record for next time
     }
 }
 
@@ -182,6 +209,7 @@ static void loseLife(Game *g)
         resetSnake(g);
         g->speedTimer = 0;
         g->invincibleTimer = INVINCIBLE_TIME;   // short invincibility after respawning
+        g->countdown = COUNTDOWN_TIME;          // 3-2-1 again, so the player has time to react
         showMessage(g, "Lost a life!");
     }
 }
@@ -391,7 +419,10 @@ static void updatePlaying(Game *g)
     if (g->paused)
         return;          // paused: do nothing else
 
-    // 3-2-1 countdown before the round starts: the snake waits
+    // read W/A/S/D first: during the countdown the player can already choose the first turn
+    handleInput(g);
+
+    // 3-2-1 countdown (round start or after losing a life): the snake waits
     if (g->countdown > 0)
     {
         int before = (int)ceilf(g->countdown);           // number on screen: 3, 2 or 1
@@ -407,8 +438,6 @@ static void updatePlaying(Game *g)
         }
         return;
     }
-
-    handleInput(g);
 
     float dt = GetFrameTime();
     if (g->speedTimer > 0)

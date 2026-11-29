@@ -298,6 +298,7 @@ static void drawMenu(Game *g)
         DrawTexturePro(cover, source, dest, (Vector2){ 0, 0 }, 0, WHITE);
 
         drawMenuRows(g, 252, 38, 24);
+        drawCenterText(TextFormat("Best score: %d", g->bestScore[g->mode]), 372, 16, NEON_CYAN);
         drawCenterText(modeHint(g), 398, 16, NEON_PURPLE);
         drawCenterText(g->menuError, 428, 16, NEON_RED);
         return;
@@ -307,6 +308,7 @@ static void drawMenu(Game *g)
     drawNeonText("NEON SNAKE", 80, 60, NEON_PINK);
     drawMenuRows(g, 230, 60, 30);
     drawCenterText(modeHint(g), 420, 20, NEON_PURPLE);
+    drawCenterText(TextFormat("Best score: %d", g->bestScore[g->mode]), 445, 20, NEON_CYAN);
     drawCenterText(g->menuError, 470, 20, NEON_RED);
 
     drawCenterText(TextFormat("Map size: %d - %d", MIN_SIZE, MAX_SIZE), 540, 20, DIM_TEXT);
