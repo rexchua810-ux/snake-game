@@ -397,15 +397,16 @@ static void drawHeart(float x, float y, float size, Color color)
                  (Vector2){ x + size / 2, y - r / 4 }, color);
 }
 
-// lives as hearts in the top bar. More than 4 lives: one heart and "x 5"
+// lives as hearts, starting at x (center of the first heart), centered on height y
+//   more than 4 lives: one heart and "x 5"
 //   the newest heart "pops" (grows and shrinks back) right after an extra life
-static void drawLives(Game *g)
+static void drawLives(Game *g, float x, float y)
 {
     float pop = 1 + 0.6f * (g->heartPop / HEART_POP_TIME);           // 1.6 → 1
     if (g->lives > 4)
     {
-        drawHeart(212, 30, 18 * pop, NEON_PINK);
-        DrawText(TextFormat("x %d", g->lives), 228, 20, 20, NEON_PINK);
+        drawHeart(x, y, 16 * pop, NEON_PINK);
+        DrawText(TextFormat("x %d", g->lives), x + 14, y - 9, 18, NEON_PINK);
         return;
     }
     for (int i = 0; i < g->lives; i++)
@@ -413,20 +414,35 @@ static void drawLives(Game *g)
         float scale = 1;
         if (i == g->lives - 1)
             scale = pop;
-        drawHeart(212 + i * 24, 30, 18 * scale, NEON_PINK);
+        drawHeart(x + i * 22, y, 16 * scale, NEON_PINK);
     }
 }
 
-// top bar: score, lives and level with a neon line underneath, plus the current message
+// top bar, two rows with a neon line underneath, plus the current message
+//   row 1: score, best score, level
+//   row 2: lives (hearts), pause key
 static void drawHud(Game *g)
 {
+    // row 1
     if (g->mode == CLASSIC)       // Classic shows the goal, Endless has none
-        DrawText(TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 20, 20, NEON_CYAN);
+        DrawText(TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 8, 18, NEON_CYAN);
     else
-        DrawText(TextFormat("Score: %d", g->score), 10, 20, 20, NEON_CYAN);
-    drawLives(g);
-    DrawText(TextFormat("Level: %d", g->level), 320, 20, 20, NEON_YELLOW);
-    DrawText("P: Pause", SCREEN_W - 100, 20, 20, DIM_TEXT);
+        DrawText(TextFormat("Score: %d", g->score), 10, 8, 18, NEON_CYAN);
+
+    // best score: turns pink with "NEW!" as soon as this round beats the saved record
+    int best = g->bestScore[g->mode];
+    if (g->score > best)
+        DrawText(TextFormat("Best: %d NEW!", g->score), 230, 8, 18, NEON_PINK);
+    else
+        DrawText(TextFormat("Best: %d", best), 230, 8, 18, NEON_CYAN);
+
+    DrawText(TextFormat("Level: %d", g->level), 430, 8, 18, NEON_YELLOW);
+
+    // row 2
+    DrawText("Lives:", 10, 33, 18, NEON_PINK);
+    drawLives(g, 10 + MeasureText("Lives:", 18) + 18, 42);
+    DrawText("P: Pause", SCREEN_W - 10 - MeasureText("P: Pause", 18), 33, 18, DIM_TEXT);
+
     DrawLine(0, HUD_H - 1, SCREEN_W, HUD_H - 1, Fade(NEON_PINK, 0.5f));
 
     if (g->messageTimer > 0)

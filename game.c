@@ -176,7 +176,7 @@ static void applyBooster(Game *g)
     else  // EXTRA_LIFE
     {
         g->lives++;
-        g->heartPop = HEART_POP_TIME;                               // the new heart pops in the top bar
+        g->heartPop = HEART_POP_TIME;      // the new heart pops in the top bar
         // pink burst at the head
         spawnBurst(g, g->snake.x[0], g->snake.y[0], NEON_PINK);
         addPopup(g, g->snake.x[0], g->snake.y[0], "+1 LIFE", NEON_PINK);
