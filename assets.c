@@ -2,7 +2,7 @@
 // AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdlib.h>
-#include <math.h>     // powf、fabsf
+#include <math.h>     // powf, fabsf
 #include "game.h"
 
 // ================= Sound effects =================
@@ -61,7 +61,7 @@ static Sound makeMusic(void)
     short *samples = malloc(count * sizeof(short));
 
     // root of each chord (semitones from A) and its third (3 = minor, 4 = major)
-    int chordRoot[4]  = { 0, -4, 3, -2 };       // A、F、C、G
+    int chordRoot[4]  = { 0, -4, 3, -2 };       // A, F, C, G
     int chordThird[4] = { 3, 4, 4, 4 };         // Am is minor, the others are major
     int arp[4] = { 0, 1, 2, 1 };                // arpeggio order: root, third, fifth, third
 

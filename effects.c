@@ -4,7 +4,7 @@
 
 #include <stdio.h>    // snprintf
 #include <stdlib.h>   // rand
-#include <math.h>     // sinf、cosf
+#include <math.h>     // sinf, cosf
 #include "game.h"
 
 // ================= Particles =================

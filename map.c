@@ -37,12 +37,6 @@ void neighborDir(int ax, int ay, int bx, int by, int *dx, int *dy)
 {
     *dx = bx - ax;
     *dy = by - ay;
-    // No Walls mode: if the two cells are on opposite edges (e.g. 0 and width-1), convert back to
-    //   1 or -1
-    if (*dx > 1)  *dx = -1;
-    if (*dx < -1) *dx = 1;
-    if (*dy > 1)  *dy = -1;
-    if (*dy < -1) *dy = 1;
 }
 
 // direction from segment i to segment j

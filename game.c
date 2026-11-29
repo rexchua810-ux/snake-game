@@ -227,21 +227,14 @@ float getMoveTime(Game *g)
 
 // ================= Playing =================
 
-// where the head goes next. Returns 0 if the snake leaves the map in Classic mode
+// where the head goes next. Returns 0 if the head would leave the map (hit the wall)
 static int nextHeadPosition(Game *g, int *x, int *y)
 {
     Snake *s = &g->snake;
     *x = s->x[0] + s->dirX;
     *y = s->y[0] + s->dirY;
-
     if (*x < 0 || *x >= g->width || *y < 0 || *y >= g->height)
-    {
-        if (g->mode == CLASSIC)
-            return 0;
-        // No Walls mode: come out on the opposite side
-        *x = (*x + g->width) % g->width;
-        *y = (*y + g->height) % g->height;
-    }
+        return 0;
     return 1;
 }
 
@@ -333,7 +326,8 @@ static void afterEating(Game *g, int item)
 {
     if (item == FOOD || item == GOLDEN)
     {
-        if (g->score >= WIN_SCORE)              // enough points: win
+        // enough points: win (only in Classic, Endless has no win score)
+        if (g->mode == CLASSIC && g->score >= WIN_SCORE)
         {
             finishGame(g, WIN);
             PlaySound(g->sounds.win);
@@ -365,7 +359,7 @@ static void stepGame(Game *g)
     takeQueuedDirection(&g->snake);             // the turn actually happens here
 
     int x, y;
-    if (!nextHeadPosition(g, &x, &y))           // left the map (Classic mode)
+    if (!nextHeadPosition(g, &x, &y))           // hit the wall
     {
         loseLife(g);
         return;

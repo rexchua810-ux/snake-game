@@ -16,7 +16,7 @@
 
 // ===== Game values (good ones to change live in the walkthrough video) =====
 #define MOVE_TIME     0.15f // seconds per step (smaller = faster)
-#define WIN_SCORE     15   // reach 15 points to win
+#define WIN_SCORE     20    // reach 20 points to win
 #define OBSTACLE_RATE 50    // about 1 obstacle per 50 cells (bigger = fewer)
 #define BOOST_TIME    3.0f  // how many seconds the speed boost lasts
 #define BOOST_FACTOR  1.5f  // the speed boost makes the snake this many times faster
@@ -94,8 +94,8 @@
 #define MENU    3           // start menu
 
 // game modes
-#define CLASSIC  0          // Classic: hitting the wall costs a life
-#define NO_WALLS 1          // No Walls: come out on the opposite side
+#define CLASSIC  0          // Classic: reach WIN_SCORE points to win
+#define ENDLESS  1          // Endless: no win score, play until you lose and beat your best
 
 // booster types
 #define SPEED_BOOST  0
@@ -165,7 +165,7 @@ typedef struct {
 typedef struct {
     // ----- game state -----
     int state;               // PLAYING / LOSE / WIN / MENU
-    int mode;                // CLASSIC / NO_WALLS
+    int mode;                // CLASSIC / ENDLESS
     int score;
     int lives;
     int level;               // current level

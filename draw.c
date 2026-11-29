@@ -2,7 +2,7 @@
 // AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdlib.h>   // rand
-#include <math.h>     // sinf、fminf
+#include <math.h>     // sinf, cosf
 #include "game.h"
 
 // ================= Drawing =================
@@ -129,28 +129,10 @@ static void drawBodyPiece(Game *g, int x, int y, int ax, int ay, int bx, int by,
 }
 
 // draw a sliding segment (head or tail): from cell (fromX, fromY), p cells in direction (dx, dy)
-// No Walls mode, crossing an edge: draw it on both sides, clipped to the map, so it looks like it
-//   comes out of the opposite side
-void drawSliding(Game *g, Texture2D texture, int fromX, int fromY, int dx, int dy, float p,
-                 float angle, float scale, Color color)
+static void drawSliding(Game *g, Texture2D texture, int fromX, int fromY, int dx, int dy, float p,
+                        float angle, float scale, Color color)
 {
-    float x = fromX + dx * p;
-    float y = fromY + dy * p;
-    int toX = fromX + dx;
-    int toY = fromY + dy;
-
-    if (toX >= 0 && toX < g->width && toY >= 0 && toY < g->height)   // normal case
-    {
-        drawSprite(g, texture, x, y, angle, 0, scale, color);
-        return;
-    }
-
-    BeginScissorMode(g->offsetX, g->offsetY, g->width * g->cell, g->height * g->cell);
-    // the part leaving
-    drawSprite(g, texture, x, y, angle, 0, scale, color);
-    // the part coming in on the opposite side
-    drawSprite(g, texture, x - dx * g->width, y - dy * g->height, angle, 0, scale, color);
-    EndScissorMode();
+    drawSprite(g, texture, fromX + dx * p, fromY + dy * p, angle, 0, scale, color);
 }
 
 // draw the snake (smooth version)
@@ -278,8 +260,8 @@ static void drawEnergyGrid(Game *g)
 static void drawMenuRows(Game *g, int firstY, int gap, int size)
 {
     const char *modeName = "Classic";
-    if (g->mode == NO_WALLS)
-        modeName = "No Walls";
+    if (g->mode == ENDLESS)
+        modeName = "Endless";
 
     const char *rows[3];
     rows[0] = TextFormat("Width:  < %d >", g->width);
@@ -299,26 +281,8 @@ static void drawMenuRows(Game *g, int firstY, int gap, int size)
 static const char *modeHint(Game *g)
 {
     if (g->mode == CLASSIC)
-        return "Hit the wall = lose a life";
-    return "Go through walls to the other side";
-}
-
-// draw a dashed rectangle: every 12 pixels, 8 drawn and 4 empty
-static void drawDashedRect(Rectangle r, float thick, Color color)
-{
-    float dash = 8, step = 12;
-    for (float x = r.x; x < r.x + r.width; x += step)          // top and bottom
-    {
-        float w = fminf(dash, r.x + r.width - x);
-        DrawRectangleRec((Rectangle){ x, r.y, w, thick }, color);
-        DrawRectangleRec((Rectangle){ x, r.y + r.height - thick, w, thick }, color);
-    }
-    for (float y = r.y; y < r.y + r.height; y += step)         // left and right
-    {
-        float h = fminf(dash, r.y + r.height - y);
-        DrawRectangleRec((Rectangle){ r.x, y, thick, h }, color);
-        DrawRectangleRec((Rectangle){ r.x + r.width - thick, y, thick, h }, color);
-    }
+        return "Reach 20 points to win";
+    return "No win score: beat your best";
 }
 
 // draw the start menu
@@ -410,29 +374,23 @@ static void drawItems(Game *g)
     }
 }
 
-// map border: neon purple (stands out against the green floor)
-//   solid line in Classic (a wall), dashed line in No Walls (can pass through)
+// map border: neon purple (stands out against the green floor), with a soft glow around it
 static void drawBorder(Game *g)
 {
     Rectangle frame = { g->offsetX - 3, g->offsetY - 3,
                         g->width * g->cell + 6, g->height * g->cell + 6 };
     Rectangle glow  = { frame.x - 3, frame.y - 3, frame.width + 6, frame.height + 6 };
-    if (g->mode == CLASSIC)
-    {
-        DrawRectangleLinesEx(glow, 3, Fade(NEON_PURPLE, 0.3f));   // soft glow around it
-        DrawRectangleLinesEx(frame, 2, NEON_PURPLE);
-    }
-    else
-    {
-        drawDashedRect(glow, 3, Fade(NEON_PURPLE, 0.25f));
-        drawDashedRect(frame, 2, NEON_PURPLE);
-    }
+    DrawRectangleLinesEx(glow, 3, Fade(NEON_PURPLE, 0.3f));
+    DrawRectangleLinesEx(frame, 2, NEON_PURPLE);
 }
 
 // top bar: score, lives and level with a neon line underneath, plus the current message
 static void drawHud(Game *g)
 {
-    DrawText(TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 20, 20, NEON_CYAN);
+    if (g->mode == CLASSIC)       // Classic shows the goal, Endless has none
+        DrawText(TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 20, 20, NEON_CYAN);
+    else
+        DrawText(TextFormat("Score: %d", g->score), 10, 20, 20, NEON_CYAN);
     DrawText(TextFormat("Lives: %d", g->lives), 200, 20, 20, NEON_PINK);
     DrawText(TextFormat("Level: %d", g->level), 320, 20, 20, NEON_YELLOW);
     DrawText("P: Pause", SCREEN_W - 100, 20, 20, DIM_TEXT);
