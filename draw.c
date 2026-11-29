@@ -2,7 +2,7 @@
 // AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdlib.h>   // rand
-#include <math.h>     // sinf, cosf
+#include <math.h>     // sinf, cosf, ceilf
 #include "game.h"
 
 // ================= Drawing =================
@@ -538,6 +538,16 @@ static void drawEndScreen(Game *g)
     drawKeyButton("Q", "Quit", 425, 494, NEON_PINK, alpha);
 }
 
+// 3-2-1 countdown in the middle of the map: each number starts big and shrinks while fading
+static void drawCountdown(Game *g)
+{
+    int number = (int)ceilf(g->countdown);              // 3, 2 or 1
+    float part = g->countdown - (number - 1);           // 1 → 0 during each second
+    int size = 70 + (int)(50 * part);
+    Color color = Fade(NEON_CYAN, 0.3f + 0.7f * part);
+    drawNeonText(TextFormat("%d", number), HUD_H + BOARD / 2 - size / 2, size, color);
+}
+
 // draw the game screen, from the bottom layer to the top layer
 static void drawPlaying(Game *g)
 {
@@ -552,6 +562,9 @@ static void drawPlaying(Game *g)
 
     drawEffects(g);     // particles, floating text, red flash
     drawHud(g);
+
+    if (g->countdown > 0 && g->state == PLAYING)
+        drawCountdown(g);
 
     if (g->paused)
         drawPauseScreen(g);

@@ -3,6 +3,7 @@
 
 #include <stdio.h>    // snprintf
 #include <stdlib.h>
+#include <math.h>     // ceilf
 #include "game.h"
 
 // ================= Starting and ending a game =================
@@ -54,6 +55,8 @@ static void resetGame(Game *g)
     g->goldenEaten = 0;
     g->newBest = 0;
     g->paused = 0;
+    g->countdown = COUNTDOWN_TIME;    // start with a 3-2-1 countdown
+    PlaySound(g->sounds.eat);         // beep for "3"
 
     // remove the golden apple and all effects
     g->goldenTimer = 0;
@@ -387,6 +390,23 @@ static void updatePlaying(Game *g)
         g->paused = !g->paused;
     if (g->paused)
         return;          // paused: do nothing else
+
+    // 3-2-1 countdown before the round starts: the snake waits
+    if (g->countdown > 0)
+    {
+        int before = (int)ceilf(g->countdown);           // number on screen: 3, 2 or 1
+        g->countdown -= GetFrameTime();
+        if (g->countdown <= 0)
+        {
+            showMessage(g, "GO!");
+            PlaySound(g->sounds.levelUp);
+        }
+        else if ((int)ceilf(g->countdown) != before)     // the number changed: beep
+        {
+            PlaySound(g->sounds.eat);
+        }
+        return;
+    }
 
     handleInput(g);
 

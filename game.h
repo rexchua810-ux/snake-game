@@ -24,6 +24,7 @@
 #define MIN_LENGTH    3     // shortest possible snake length
 #define START_LIVES   1     // number of lives at the start
 #define MESSAGE_TIME  1.5f  // how many seconds a message stays on screen
+#define COUNTDOWN_TIME 3.0f // 3-2-1 countdown before each round starts
 #define SNAKE_SCALE   1.5f  // snake body is drawn this many times the cell size (bigger = thicker)
 // snake head is drawn this many times the cell size (kept smaller so it doesn't look like a ball)
 #define HEAD_SCALE    1.0f
@@ -191,6 +192,7 @@ typedef struct {
     float goldenTimer;       // golden apple left (0 = no golden apple on the map)
     float invincibleTimer;   // invincibility left
     float messageTimer;      // message left on screen
+    float countdown;         // 3-2-1 countdown left before the round starts (0 = playing)
     char message[32];        // message text (copied in)
 
     // ----- start menu -----
