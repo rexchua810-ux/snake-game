@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/cover.png" alt="Neon Snake cover" width="360">
+  <img src="docs/neonsnaketitle.png" alt="Neon Snake cover" width="360">
 </p>
 
 <h1 align="center">Neon Snake</h1>
@@ -36,7 +36,13 @@
 
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
-| F7455318 | Whole project (solo): map system, booster system, Advanced Part (start menu, game modes, levels, golden apple, lives and countdown, best scores, effects, sound and music, pixel-art graphics), README, itch.io upload |
+| F74155318 | Whole project (solo): 
+-map system
+-booster system
+-Advanced Part (start menu, game modes, levels, golden apple, lives and countdown, best scores, effects, sound and music, pixel-art graphics)
+-README
+-itch.io upload 
+-video edit|
 
 ## Links
 
@@ -66,7 +72,7 @@ Particle bursts, screen shake, a scrolling starry background and different chipt
 
 | Gameplay | Pause | Game Over |
 | :---: | :---: | :---: |
-| <img src="docs/gameplay.png" width="250"> | <img src="docs/pause.png" width="250"> | <img src="docs/gameover.png" width="250"> |
+| <img src="docs/gameplay.png" width="250"> | <img src="docs/gamepause.png" width="250"> | <img src="docs/gameover.png" width="250"> |
 
 ## How to Build and Run
 
