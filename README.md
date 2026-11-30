@@ -2,8 +2,6 @@
   <img src="docs/neonsnaketitle.png" alt="Neon Snake cover" width="360">
 </p>
 
-<h1 align="center">Neon Snake</h1>
-
 <p align="center">
   A cyberpunk Snake game written in C with Raylib.<br>
   Metal floors, neon lights, three boosters, golden apples, two game modes and music made entirely in code.
@@ -36,13 +34,7 @@
 
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
-| F74155318 | Whole project (solo): 
--map system
--booster system
--Advanced Part (start menu, game modes, levels, golden apple, lives and countdown, best scores, effects, sound and music, pixel-art graphics)
--README
--itch.io upload 
--video edit|
+| F74155318 | Whole project (solo): map system, booster system, Advanced Part (start menu, game modes, levels, golden apple, lives and countdown, best scores, effects, sound and music, pixel-art graphics),README, itch.io upload, video edit|
 
 ## Links
 
