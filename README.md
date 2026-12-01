@@ -18,15 +18,11 @@
 
 ## Table of Contents
 
-1)[Team](#team)
-2)[Links](#links)
-3)[About the Game](#about-the-game)
-4)[How to Build and Run](#how-to-build-and-run)
-5)[Controls](#controls)
-6)[Features](#features)
-7)[Tools and Libraries Used](#tools-and-libraries-used)
-8)[Use of Generative AI](#use-of-generative-ai--required)
-9)[Notes](#notes): code structure, diagrams and settings
+| | | |
+| --- | --- | --- |
+| [Team](#1-team) | [Links](#2-links) | [About the Game](#3-about-the-game) |
+| [How to Build and Run](#4-how-to-build-and-run) | [Controls](#5-controls) | [Features](#6-features) |
+| [Tools and Libraries Used](#7-tools-and-libraries-used) | [Use of Generative AI](#8-use-of-generative-ai--required) | [Notes](#9-notes-code-structure-diagrams-and-settings) |
 
 ---
 
