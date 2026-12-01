@@ -40,7 +40,7 @@
 
 | | |
 | --- | --- |
-| 🎮 **Playable game (itch.io, HTML5)** | `ITCH_IO_LINK` |
+| 🎮 **Playable game (itch.io, HTML5)** | https://chua-yao-jun.itch.io/neon-snake |
 | 🎬 **Code walkthrough video** | `WALKTHROUGH_VIDEO_LINK` |
 | ⏱️ **1-minute gameplay showcase video** | `SHOWCASE_VIDEO_LINK` |
 
