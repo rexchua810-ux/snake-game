@@ -18,25 +18,25 @@
 
 ## Table of Contents
 
-- [Team](#team)
-- [Links](#links)
-- [About the Game](#about-the-game)
-- [How to Build and Run](#how-to-build-and-run)
-- [Controls](#controls)
-- [Features](#features)
-- [Tools and Libraries Used](#tools-and-libraries-used)
-- [Use of Generative AI](#use-of-generative-ai--required)
-- [Notes](#notes): code structure, diagrams and settings
+1)[Team](#team)
+2)[Links](#links)
+3)[About the Game](#about-the-game)
+4)[How to Build and Run](#how-to-build-and-run)
+5)[Controls](#controls)
+6)[Features](#features)
+7)[Tools and Libraries Used](#tools-and-libraries-used)
+8)[Use of Generative AI](#use-of-generative-ai--required)
+9)[Notes](#notes): code structure, diagrams and settings
 
 ---
 
-## Team
+## 1) Team
 
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
 | F74155318 | Whole project (solo): map system, booster system, Advanced Part (start menu, game modes, levels, golden apple, lives and countdown, best scores, effects, sound and music, pixel-art graphics),README, itch.io upload, video edit|
 
-## Links
+## 2) Links
 
 | | |
 | --- | --- |
@@ -44,7 +44,7 @@
 | 🎬 **Code walkthrough video** | `WALKTHROUGH_VIDEO_LINK` |
 | ⏱️ **1-minute gameplay showcase video** | `SHOWCASE_VIDEO_LINK` |
 
-## About the Game
+## 3) About the Game
 
 Neon Snake is the classic Snake game set on a glowing metal floor in a cyberpunk world. You guide an armored snake around the map, eat apples to grow, and avoid the walls, the obstacles and your own body.
 
@@ -66,7 +66,7 @@ Particle bursts, screen shake, a scrolling starry background and different chipt
 | :---: | :---: | :---: |
 | <img src="docs/gameplay.png" width="250"> | <img src="docs/gamepause.png" width="250"> | <img src="docs/gameover.png" width="250"> |
 
-## How to Build and Run
+## 4) How to Build and Run
 
 | | |
 | --- | --- |
@@ -98,7 +98,7 @@ make          # build (only recompiles changed files)
 > Start the game from the project folder: it loads the images and the font from `assets/`
 > and saves `highscore.txt` in the current folder. `make clean` deletes the compiled files.
 
-## Controls
+## 5) Controls
 
 **Start menu**
 
@@ -124,7 +124,7 @@ make          # build (only recompiles changed files)
 | `M` | Back to the start menu |
 | `Q` | Quit the program |
 
-## Features
+## 6) Features
 
 ### Basic Part
 
@@ -174,7 +174,7 @@ make          # build (only recompiles changed files)
 - **Pixel font:** all text uses the VT323 font (`LoadFontEx`), with Raylib's default font as a fallback.
 - **Resizable window:** the game is drawn on a fixed 600 x 660 canvas (`RenderTexture2D`) and scaled to fit any window size without stretching.
 
-## Tools and Libraries Used
+## 7) Tools and Libraries Used
 
 - **[Raylib](https://www.raylib.com/)** by Ramon Santamaria and contributors: window, graphics, keyboard input and audio
 - **C standard library:** `malloc` / `free`, `rand` / `srand`, `fopen` / `fscanf` / `fprintf`, `snprintf`, math functions
@@ -184,13 +184,13 @@ make          # build (only recompiles changed files)
 - **Google Gemini:** generated the pixel-art sprites and the start-menu cover image
 - **Claude (Anthropic) and Claude Code:** AI assistance with code, see below
 
-## Use of Generative AI  (required)
+## 8) Use of Generative AI  (required)
 
 - **Code:** I used Claude (claude.ai) and the Claude Code extension in VS Code as a tutor and coding assistant. They helped plan the game architecture, wrote and explained code step by step (map, snake movement, boosters, levels, game modes, best scores, effects, sound synthesis and drawing), helped split `main.c` into modules and reorganize the code into smaller functions, and translated the code comments into English. Claude also wrote automated tests that played the game with simulated W/A/S/D key presses to look for bugs. Some commits were made directly by Claude Code, and others list Claude as co-author; the commit history shows this. Every source file starts with a short comment that points to this section.
 - **Graphics:** The pixel-art sprites and the start-menu cover were generated with Google Gemini. Scripts written with AI help removed their backgrounds and resized them to the tile size.
 - **How I checked the output:** I built and played the game after every step, tested each feature (eating, crashing, every booster, golden apple, levels, both modes, countdown, pause, best scores, restart and menu), committed each feature separately, and read through the code so that I can explain every part in the walkthrough video.
 
-## Notes
+## 9) Notes
 
 ### Code structure
 
