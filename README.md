@@ -18,11 +18,15 @@
 
 ## Table of Contents
 
-| | | |
-| --- | --- | --- |
-| [Team](#1-team) | [Links](#2-links) | [About the Game](#3-about-the-game) |
-| [How to Build and Run](#4-how-to-build-and-run) | [Controls](#5-controls) | [Features](#6-features) |
-| [Tools and Libraries Used](#7-tools-and-libraries-used) | [Use of Generative AI](#8-use-of-generative-ai--required) | [Notes](#9-notes-code-structure-diagrams-and-settings) |
+1. [Team](#1-team)
+2. [Links](#2-links)
+3. [About the Game](#3-about-the-game)
+4. [How to Build and Run](#4-how-to-build-and-run)
+5. [Controls](#5-controls)
+6. [Features](#6-features)
+7. [Tools and Libraries Used](#7-tools-and-libraries-used)
+8. [Use of Generative AI](#8-use-of-generative-ai--required)
+9. [Notes](#9-notes-code-structure-diagrams-and-settings)
 
 ---
 
@@ -30,7 +34,7 @@
 
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
-| F74155318 | Whole project (solo): map system, booster system, Advanced Part (start menu, game modes, levels, golden apple, lives and countdown, best scores, effects, sound and music, pixel-art graphics),README, itch.io upload, video edit|
+| F74155318 |Whole project (solo): map system, booster system, Advanced Part (start menu, game modes, levels, golden apple, lives and countdown, best scores, effects, sound and music, pixel-art graphics), README, itch.io upload, video edit|
 
 ## 2) Links
 
