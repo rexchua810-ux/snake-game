@@ -703,9 +703,15 @@ static void drawEndScreen(Game *g)
         drawNeonText(g, "NEW BEST!", 444, 24, NEON_PINK);
 
     DrawLine(140, 478, 460, 478, Fade(color, 0.5f * alpha));          // divider
+#ifdef PLATFORM_WEB
+    // web version: a browser page cannot be closed by the game, so there is no Quit button
+    drawKeyButton(g, "R", "Restart", 237, 494, NEON_CYAN, alpha);
+    drawKeyButton(g, "M", "Menu", 362, 494, NEON_PURPLE, alpha);
+#else
     drawKeyButton(g, "R", "Restart", 175, 494, NEON_CYAN, alpha);
     drawKeyButton(g, "M", "Menu", 300, 494, NEON_PURPLE, alpha);
     drawKeyButton(g, "Q", "Quit", 425, 494, NEON_PINK, alpha);
+#endif
 }
 
 // 3-2-1 countdown in the middle of the map: each number starts big and shrinks while fading
@@ -794,11 +800,13 @@ void openWindow(void)
     InitWindow(SCREEN_W, SCREEN_H, "Neon Snake");
     SetWindowMinSize(SCREEN_W / 2, SCREEN_H / 2);
 
-    // if the screen is not tall enough, shrink the window to fit (leave room for the Dock and
-    //   title bar)
+#ifndef PLATFORM_WEB
+    // desktop only: if the screen is not tall enough, shrink the window to fit (leave room for
+    //   the Dock and title bar). The web version always uses the 600x660 canvas on the page.
     int maxH = GetMonitorHeight(GetCurrentMonitor()) - 150;
     if (SCREEN_H > maxH)
         SetWindowSize(SCREEN_W * maxH / SCREEN_H, maxH);
+#endif
 
     SetTargetFPS(60);
 }

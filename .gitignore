@@ -2,3 +2,5 @@ snake
 .DS_Store
 *.o
 highscore.txt
+web/
+snake-web.zip

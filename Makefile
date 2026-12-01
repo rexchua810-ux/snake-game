@@ -2,6 +2,7 @@
 #   make       compile (only recompiles what changed)
 #   make run   compile and run
 #   make clean delete the compiled files
+#   make web   build the HTML5 version for itch.io (needs Emscripten and raylib built for the web)
 
 CC      = clang
 CFLAGS  = -Wall -Wextra $(shell pkg-config --cflags raylib)
@@ -19,7 +20,20 @@ snake: $(OBJ)
 run: snake
 	./snake
 
+# ---- HTML5 version (itch.io) ----
+# RAYLIB_WEB is the raylib/src folder where libraylib.web.a was built
+RAYLIB_WEB = $(HOME)/raylib/src
+
+web: $(SRC) game.h
+	mkdir -p web
+	emcc $(SRC) -o web/index.html -Os -Wall -DPLATFORM_WEB \
+		-I$(RAYLIB_WEB) $(RAYLIB_WEB)/libraylib.web.a \
+		-sUSE_GLFW=3 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1 \
+		--preload-file assets --shell-file $(RAYLIB_WEB)/minshell.html
+	cd web && zip -q ../snake-web.zip index.html index.js index.wasm index.data
+
 clean:
 	rm -f snake $(OBJ)
+	rm -rf web snake-web.zip
 
-.PHONY: run clean
+.PHONY: run clean web

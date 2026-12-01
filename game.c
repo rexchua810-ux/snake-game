@@ -520,8 +520,11 @@ int updateGame(Game *g)
             freeGame(g);
             g->state = MENU;
         }
+#ifndef PLATFORM_WEB
+        // desktop only: quit the program (a browser page cannot be closed by the game)
         if (IsKeyPressed(KEY_Q))
             return 1;
+#endif
     }
     return 0;
 }
