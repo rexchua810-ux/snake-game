@@ -26,7 +26,7 @@
 6. [Features](#6-features)
 7. [Tools and Libraries Used](#7-tools-and-libraries-used)
 8. [Use of Generative AI](#8-use-of-generative-ai--required)
-9. [Notes](#9-notes-code-structure-diagrams-and-settings)
+9. [Notes](#9-notes)
 
 ---
 
