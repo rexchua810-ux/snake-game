@@ -1,6 +1,4 @@
-// main.c — program entry: initialize → game loop → clean up
-// AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
-
+// main.c — program entry: initialize → game loop → clean u
 #include <stdlib.h>
 #include <time.h>
 #include "game.h"

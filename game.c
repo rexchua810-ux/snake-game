@@ -1,5 +1,4 @@
 // game.c — game rules: start/end, boosters and lives, levels, what happens on every step
-// AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdio.h>    // snprintf
 #include <stdlib.h>

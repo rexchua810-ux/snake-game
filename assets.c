@@ -1,5 +1,4 @@
 // assets.c — assets: sound effects made in code, loading and freeing images
-// AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdlib.h>
 #include <math.h>     // powf, fabsf

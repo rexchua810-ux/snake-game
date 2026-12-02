@@ -1,11 +1,8 @@
 // draw.c — drawing functions and opening the window
-// AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdlib.h>   // rand
 #include <math.h>     // sinf, cosf, ceilf, fmodf
 #include "game.h"
-
-// ================= Drawing =================
 
 // draw text with the game font. VT323 is drawn FONT_SCALE times bigger (it looks smaller) and
 //   moved up a little so it stays centered on the same line as Raylib's default font
@@ -201,8 +198,7 @@ static void drawSnake(Game *g)
     else    // just ate: the tail does not move this step
         drawSprite(g, t->tail, s->x[last], s->y[last], tailAngle, 0, SNAKE_SCALE, NEON_PURPLE);
 
-    // 3. body: from the second-to-last segment to segment 1 (all centered in their cells, not
-    //   moving)
+    // 3. body: from the second-to-last segment to segment 1 (all centered in their cells, not moving)
     for (int i = last - 1; i >= 1; i--)
     {
         int ax, ay, bx, by;
@@ -228,8 +224,7 @@ static void drawSnake(Game *g)
     }
 }
 
-// draw one metal plate (one cell) in code: base color + light top-left edge + dark bottom-right
-//   edge + four rivets
+// draw one metal plate (one cell) in code: base color + light top-left edge + dark bottom-right edge + four rivets
 static void drawMetalPlate(Game *g, int x, int y)
 {
     int c = g->cell;
@@ -276,8 +271,7 @@ static void drawEnergyGrid(Game *g)
     }
 }
 
-// the three options on the start menu (width, height, mode): the selected one glows, the others
-//   are dim
+// the three options on the start menu (width, height, mode): the selected one glows, the others are dim
 static void drawMenuRows(Game *g, int firstY, int gap, int size)
 {
     const char *modeName = "Classic";
@@ -309,8 +303,7 @@ static const char *modeHint(Game *g)
 // draw the start menu
 static void drawMenu(Game *g)
 {
-    // with a cover image: the title and key hints are already in the image, only the changing text
-    //   is written into the middle panel
+    // with a cover image: the title and key hints are already in the image, only the changing text is written into the middle panel
     if (g->textures.cover.id > 0)
     {
         Texture2D cover = g->textures.cover;
@@ -337,8 +330,7 @@ static void drawMenu(Game *g)
     drawNeonText(g, "ENTER: start", 600, 20, NEON_YELLOW);
 }
 
-// golden apple: a "breathing" golden glow, small stars circling it, and a timer ring that
-//   shrinks as the time runs out; blinks when about to disappear
+// golden apple: a "breathing" golden glow, small stars circling it, and a timer ring that shrinks as the time runs out; blinks when about to disappear
 static void drawGoldenApple(Game *g, int x, int y)
 {
     // less than 2 seconds left: blink
@@ -367,8 +359,7 @@ static void drawGoldenApple(Game *g, int x, int y)
     }
 }
 
-// background behind the map (seen around its edges): a slowly scrolling neon grid
-//   and twinkling stars
+// background behind the map (seen around its edges): a slowly scrolling neon grid and twinkling stars
 static void drawBackground(void)
 {
     // grid: vertical lines stay still, horizontal lines scroll down 12 pixels per second
@@ -379,8 +370,7 @@ static void drawBackground(void)
     for (float y = HUD_H + offset; y < SCREEN_H; y += 40)
         DrawLine(0, y, SCREEN_W, y, line);
 
-    // stars: fixed "random-looking" positions from simple arithmetic (no rand(), so they
-    //   stay in the same place every frame), each twinkling at its own rhythm
+    // stars: fixed "random-looking" positions from simple arithmetic (no rand(), so they stay in the same place every frame), each twinkling at its own rhythm
     for (int i = 0; i < 40; i++)
     {
         int x = (i * 97) % SCREEN_W;
@@ -409,8 +399,7 @@ static void drawFloor(Game *g)
     }
 }
 
-// warning lights on an obstacle: the two red lamps on top of obstacle.png blink one after the
-//   other, like the lights at a railway crossing
+// warning lights on an obstacle: the two red lamps on top of obstacle.png blink one after the other, like the lights at a railway crossing
 static void drawObstacleLights(Game *g, int x, int y)
 {
     if (g->textures.obstacle.id == 0)          // no image: no lamps to light up
@@ -498,8 +487,7 @@ static void drawLives(Game *g, float x, float y)
     }
 }
 
-// a small timer bar in the top bar: label, then a bar that shrinks from full to empty
-//   left = how much time is left (1 = full, 0 = empty)
+// a small timer bar in the top bar: label, then a bar that shrinks from full to empty left = how much time is left (1 = full, 0 = empty)
 static void drawTimerBar(Game *g, const char *label, float left, int x, int y, Color color)
 {
     drawGameText(g, label, x, y, 18, color);
@@ -514,7 +502,8 @@ static void drawTimerBar(Game *g, const char *label, float left, int x, int y, C
 //   row 2: lives (hearts), speed / shield timer bar, pause key
 static void drawHud(Game *g)
 {
-    // row 1
+    //============================ row 1 ====================================
+
     if (g->mode == CLASSIC)       // Classic shows the goal, Endless has none
         drawGameText(g, TextFormat("Score: %d / %d", g->score, WIN_SCORE), 10, 8, 18, NEON_CYAN);
     else
@@ -523,13 +512,15 @@ static void drawHud(Game *g)
     // best score: turns pink with "NEW!" as soon as this round beats the saved record
     int best = g->bestScore[g->mode];
     if (g->score > best)
+
         drawGameText(g, TextFormat("Best: %d NEW!", g->score), 230, 8, 18, NEON_PINK);
     else
         drawGameText(g, TextFormat("Best: %d", best), 230, 8, 18, NEON_CYAN);
 
     drawGameText(g, TextFormat("Level: %d", g->level), 430, 8, 18, NEON_YELLOW);
 
-    // row 2
+
+    // =========================== row 2 ===================================
     drawGameText(g, "Lives:", 10, 33, 18, NEON_PINK);
     drawLives(g, 10 + measureGameText(g, "Lives:", 18) + 18, 42);
 
@@ -777,8 +768,7 @@ void drawGame(Game *g, RenderTexture2D canvas)
     Rectangle dest = { (GetScreenWidth() - drawW) / 2, (GetScreenHeight() - drawH) / 2,
                        drawW, drawH };
 
-    // screen shake: move the whole picture a few pixels in a random direction, less and less
-    //   towards the end
+    // screen shake: move the whole picture a few pixels in a random direction, less and less towards the end
     if (g->shakeTimer > 0)
     {
         int power = (int)(SHAKE_POWER * g->shakeTimer / SHAKE_TIME) + 1;
@@ -801,8 +791,7 @@ void openWindow(void)
     SetWindowMinSize(SCREEN_W / 2, SCREEN_H / 2);
 
 #ifndef PLATFORM_WEB
-    // desktop only: if the screen is not tall enough, shrink the window to fit (leave room for
-    //   the Dock and title bar). The web version always uses the 600x660 canvas on the page.
+    // desktop only: if the screen is not tall enough, shrink the window to fit (leave room for the Dock and title bar). The web version always uses the 600x660 canvas on the page.
     int maxH = GetMonitorHeight(GetCurrentMonitor()) - 150;
     if (SCREEN_H > maxH)
         SetWindowSize(SCREEN_W * maxH / SCREEN_H, maxH);

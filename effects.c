@@ -1,13 +1,9 @@
-// effects.c — effects: particles and floating text when eating, shake and flash on crashes,
-//   background music
-// AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
+// effects.c — effects: particles and floating text when eating, shake and flash on crashes, background music
 
 #include <stdio.h>    // snprintf
 #include <stdlib.h>   // rand
 #include <math.h>     // sinf, cosf
 #include "game.h"
-
-// ================= Particles =================
 
 // burst a ring of particles at cell (cellX, cellY)
 //   particles live in a fixed-size array: use a slot with life == 0 (unused); if all are used, skip
@@ -120,8 +116,6 @@ void drawEffects(Game *g)
         DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(NEON_RED, 0.4f * g->flashTimer / FLASH_TIME));
 }
 
-// ================= Background music =================
-
 // the Sound of a music track
 static Sound trackSound(Game *g, int track)
 {
@@ -135,7 +129,7 @@ static Sound trackSound(Game *g, int track)
 }
 
 // play the track that fits the current screen
-//   menu and game music loop (play again when they end); win / game-over jingles play once,
+//   menu and game music loop ; win / game-over jingles play once,
 //   starting a moment after the round ends so they don't clash with the crash sound
 void updateMusic(Game *g)
 {

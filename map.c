@@ -1,5 +1,4 @@
 // map.c — create/free the map, place items on random empty cells, directions
-// AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
 
 #include <stdlib.h>
 #include "game.h"
