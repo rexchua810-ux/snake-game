@@ -1,20 +1,20 @@
-// game.c — game rules: start/end, boosters and lives, levels, what happens on every step
+// game.c - game rules: start and end of a round, best scores, boosters, lives, levels, every step
 
-#include <stdio.h>    // snprintf
-#include <stdlib.h>
-#include <math.h>     // ceilf
+#include <stdio.h>      // snprintf, fopen, fscanf, fprintf
+#include <stdlib.h>     // malloc, free, rand
+#include <math.h>       // ceilf
 #include "game.h"
 
-// ================= Starting and ending a game =================
+// ==================== Starting and ending a round ====================
 
-// show a message (e.g. "Speed Up!")
+// show a message on screen for MESSAGE_TIME seconds (e.g. "Speed Up!")
 static void showMessage(Game *g, const char *text)
 {
-    snprintf(g->message, sizeof(g->message), "%s", text);  // copy the text into message
+    snprintf(g->message, sizeof(g->message), "%s", text);   // copy the text into message
     g->messageTimer = MESSAGE_TIME;
 }
 
-// put the snake back at the start (length 3, moving right)
+// put the snake back at the start (length 3, in the middle, moving right)
 static void resetSnake(Game *g)
 {
     g->snake.length = 3;
@@ -26,14 +26,14 @@ static void resetSnake(Game *g)
         g->snake.y[i] = g->height / 2;
     }
     g->snake.queueCount = 0;
-    g->snake.prevTailX = g->snake.x[2];   // tail is not moving
+    g->snake.prevTailX = g->snake.x[2];     // the tail is not moving yet
     g->snake.prevTailY = g->snake.y[2];
     g->snake.tailDirX = 1;
     g->snake.tailDirY = 0;
     g->timer = 0;
 }
 
-// start a new round (same map size)
+// start a new round with the same map size: clear the map, reset all values, place the items
 static void resetGame(Game *g)
 {
     for (int y = 0; y < g->height; y++)
@@ -47,15 +47,15 @@ static void resetGame(Game *g)
     g->timer = 0;
     g->lives = START_LIVES;
     g->speedTimer = 0;
-    g->message[0] = '\0';     // clear the message
+    g->message[0] = '\0';               // clear the message
     g->messageTimer = 0;
     g->level = 1;
     g->applesEaten = 0;
     g->goldenEaten = 0;
     g->newBest = 0;
     g->paused = 0;
-    g->countdown = COUNTDOWN_TIME;    // start with a 3-2-1 countdown
-    PlaySound(g->sounds.eat);         // beep for "3"
+    g->countdown = COUNTDOWN_TIME;      // start with a 3-2-1 countdown
+    PlaySound(g->sounds.eat);           // beep for "3"
 
     // remove the golden apple and all effects
     g->goldenTimer = 0;
@@ -68,6 +68,7 @@ static void resetGame(Game *g)
     for (int i = 0; i < MAX_POPUPS; i++)
         g->popups[i].life = 0;
 
+    // obstacles first, then the apple and the booster
     int obstacleCount = g->width * g->height / OBSTACLE_RATE;
     for (int i = 0; i < obstacleCount; i++)
         placeItem(g, OBSTACLE);
@@ -75,11 +76,10 @@ static void resetGame(Game *g)
     placeItem(g, BOOSTER);
 }
 
-// Enter on the start menu: allocate memory for the chosen size, then start
+// Enter on the start menu: work out the cell size, allocate memory for the chosen size, then start
 void startGame(Game *g)
 {
-    // work out the cell size so the map fits in the 600x600 area (with BOARD_MARGIN around it for
-    //   the border)
+    // cell size: the map must fit in the 600x600 area, with BOARD_MARGIN around it for the border
     int space = BOARD - 2 * BOARD_MARGIN;
     if (g->width > g->height)
         g->cell = space / g->width;
@@ -91,6 +91,7 @@ void startGame(Game *g)
     g->offsetY = HUD_H + (BOARD - g->height * g->cell) / 2;
 
     g->map = createMap(g->width, g->height);
+
     // the snake can never be longer than the whole map
     g->snake.x = malloc(g->width * g->height * sizeof(int));
     g->snake.y = malloc(g->width * g->height * sizeof(int));
@@ -98,10 +99,10 @@ void startGame(Game *g)
     resetGame(g);
 }
 
-// free all memory from malloc
+// free all the memory from malloc (the map and the snake)
 void freeGame(Game *g)
 {
-    if (g->map == NULL)      // game not started yet: nothing to free
+    if (g->map == NULL)                 // game not started yet: nothing to free
         return;
     freeMap(g->map, g->height);
     free(g->snake.x);
@@ -109,8 +110,10 @@ void freeGame(Game *g)
     g->map = NULL;
 }
 
-// read the best scores from HIGHSCORE_FILE (the file holds two numbers: Classic and Endless)
-//   if the file does not exist yet (first time playing), the best scores stay 0
+// ==================== Best scores (saved in a file) ====================
+
+// read both best scores from HIGHSCORE_FILE (two numbers: Classic and Endless)
+// if the file does not exist yet (first time playing), the best scores stay 0
 static void loadHighScores(Game *g)
 {
     FILE *file = fopen(HIGHSCORE_FILE, "r");
@@ -134,7 +137,7 @@ static void saveHighScores(Game *g)
     fclose(file);
 }
 
-// program start: set default values and show the start menu
+// program start: set the default values and show the start menu
 void initGame(Game *g)
 {
     g->map = NULL;
@@ -144,14 +147,14 @@ void initGame(Game *g)
     g->state = MENU;
     g->menuSelected = 0;
     g->menuError = "";
-    g->musicOn = 1;            // background music is on from the start
+    g->musicOn = 1;                     // background music is on from the start
     g->musicTrack = MUSIC_NONE;
-    loadHighScores(g);         // best scores from earlier games
+    loadHighScores(g);                  // best scores from earlier games
 }
 
-// ================= Boosters and lives =================
+// ==================== Boosters and lives ====================
 
-// booster eaten: rand() decides which type, then apply its effect
+// a booster was eaten: rand() decides the type, then apply its effect
 static void applyBooster(Game *g)
 {
     int type = rand() % 3;
@@ -166,47 +169,46 @@ static void applyBooster(Game *g)
         g->snake.length -= SHRINK_AMOUNT;
         if (g->snake.length < MIN_LENGTH)
             g->snake.length = MIN_LENGTH;
-        // the tail jumps straight to its new position, no sliding this step
+        // the tail jumps straight to its new position (no sliding this step)
         g->snake.prevTailX = g->snake.x[g->snake.length - 1];
         g->snake.prevTailY = g->snake.y[g->snake.length - 1];
         segmentDir(g, g->snake.length - 1, g->snake.length - 2,
                    &g->snake.tailDirX, &g->snake.tailDirY);
         showMessage(g, "Shrink!");
     }
-    else  // EXTRA_LIFE
+    else    // EXTRA_LIFE
     {
         g->lives++;
-        g->heartPop = HEART_POP_TIME;      // the new heart pops in the top bar
-        // pink burst at the head
-        spawnBurst(g, g->snake.x[0], g->snake.y[0], NEON_PINK);
+        g->heartPop = HEART_POP_TIME;   // the new heart pops in the top bar
+        spawnBurst(g, g->snake.x[0], g->snake.y[0], NEON_PINK);         // pink burst at the head
         addPopup(g, g->snake.x[0], g->snake.y[0], "+1 LIFE", NEON_PINK);
         showMessage(g, "Extra Life!");
     }
 }
 
-// the round is over (state = WIN or LOSE): remember a new best score for this mode
+// the round is over (state = WIN or LOSE): save a new best score for this mode
 static void finishGame(Game *g, int state)
 {
     g->state = state;
-    g->endTimer = 0;            // start the end-screen animation
+    g->endTimer = 0;                    // start the end-screen animation
     if (g->score > g->bestScore[g->mode])
     {
         g->bestScore[g->mode] = g->score;
         g->newBest = 1;
-        saveHighScores(g);      // keep the new record for next time
+        saveHighScores(g);              // keep the new record for next time
     }
 }
 
-// crash: lose a life. With lives left, restart from the start position; with none left, the game
-//   is lost
+// crash: lose a life
+// lives left: go back to the start position; no lives left: the game is lost
 static void loseLife(Game *g)
 {
     PlaySound(g->sounds.crash);
-    spawnBurst(g, g->snake.x[0], g->snake.y[0], NEON_PINK);   // burst at the head's position
+    spawnBurst(g, g->snake.x[0], g->snake.y[0], NEON_PINK);    // burst at the head
     g->lives--;
     if (g->lives <= 0)
     {
-        startCrashEffect(g);       // game over: screen shake + red flash
+        startCrashEffect(g);                    // game over: screen shake + red flash
         finishGame(g, LOSE);
     }
     else
@@ -219,6 +221,8 @@ static void loseLife(Game *g)
         showMessage(g, "Lost a life!");
     }
 }
+
+// ==================== Levels and the golden apple ====================
 
 // level up: add obstacles and show "Level 2!"
 static void levelUp(Game *g)
@@ -233,8 +237,8 @@ static void levelUp(Game *g)
     showMessage(g, text);
 }
 
-// level up when the score is high enough. Uses while: a golden apple adds 3 points and may cross a
-//   level boundary
+// level up when the score is high enough
+// "while", not "if": a golden apple (+3) can skip past a level
 static void checkLevelUp(Game *g)
 {
     while (g->level < g->score / FOODS_PER_LEVEL + 1)
@@ -251,20 +255,20 @@ static void removeGolden(Game *g)
     g->goldenTimer = 0;
 }
 
-// time per step for the current level (higher level = faster)
+// seconds per step: faster at higher levels, and faster again with the speed booster
 float getMoveTime(Game *g)
 {
     float moveTime = MOVE_TIME - (g->level - 1) * LEVEL_SPEEDUP;
     if (moveTime < MIN_MOVE_TIME)
         moveTime = MIN_MOVE_TIME;
-    if (g->speedTimer > 0)      // speed booster: BOOST_FACTOR times faster
+    if (g->speedTimer > 0)              // speed booster: BOOST_FACTOR times faster
         moveTime = moveTime / BOOST_FACTOR;
     return moveTime;
 }
 
-// ================= Playing =================
+// ==================== One step of the snake ====================
 
-// where the head goes next. Returns 0 if the head would leave the map (hit the wall)
+// where the head goes next; returns 0 if the head would leave the map (hit the wall)
 static int nextHeadPosition(Game *g, int *x, int *y)
 {
     Snake *s = &g->snake;
@@ -276,12 +280,12 @@ static int nextHeadPosition(Game *g, int *x, int *y)
 }
 
 // does moving the head to (x, y) crash into an obstacle or the snake's own body?
-//   grow = 1 if the snake eats an apple this step (then the tail does not move away)
+// grow = 1 if the snake eats an apple this step (then the tail does not move away)
 static int isCrash(Game *g, int x, int y, int grow)
 {
     Snake *s = &g->snake;
 
-    // obstacles do not count while invincible (the body and walls still do)
+    // obstacles do not count while invincible (the body and the walls still do)
     if (g->map[y][x] == OBSTACLE && g->invincibleTimer <= 0)
         return 1;
 
@@ -295,7 +299,7 @@ static int isCrash(Game *g, int x, int y, int grow)
     return 0;
 }
 
-// the snake eats the item on (x, y): remove it from the map, add points, play a sound, show effects
+// eat the item on (x, y): add points, play a sound, show effects, remove it from the map
 static void eatItem(Game *g, int x, int y, int item)
 {
     if (item == FOOD)
@@ -303,8 +307,8 @@ static void eatItem(Game *g, int x, int y, int item)
         g->score++;
         g->applesEaten++;
         PlaySound(g->sounds.eat);
-        spawnBurst(g, x, y, NEON_RED);             // red particle burst
-        addPopup(g, x, y, "+1", NEON_YELLOW);      // "+1" floats up
+        spawnBurst(g, x, y, NEON_RED);          // red particle burst
+        addPopup(g, x, y, "+1", NEON_YELLOW);   // "+1" floats up
     }
     else if (item == GOLDEN)
     {
@@ -324,7 +328,7 @@ static void eatItem(Game *g, int x, int y, int item)
         // nothing to eat (an empty cell, or an obstacle while invincible)
         return;
     }
-    g->map[y][x] = EMPTY;                      // the eaten item disappears from the map
+    g->map[y][x] = EMPTY;                       // the eaten item disappears from the map
 }
 
 // move every segment one cell forward and put the head on (x, y); grow = 1 adds one segment
@@ -333,7 +337,7 @@ static void moveSnake(Game *g, int x, int y, int grow)
     Snake *s = &g->snake;
 
     // remember where the tail was (it is drawn sliding from there)
-    //   must be saved before "length + 1", otherwise an unused cell is read
+    // save it before "length + 1", otherwise an unused cell is read
     int oldTailX = s->x[s->length - 1];
     int oldTailY = s->y[s->length - 1];
 
@@ -349,7 +353,8 @@ static void moveSnake(Game *g, int x, int y, int grow)
     s->x[0] = x;
     s->y[0] = y;
 
-    // tail: remember which cell it slides from and to (the tail stays still after eating)
+    // tail: remember which cell it slides from and to (after eating, the tail stays still)
+
     s->prevTailX = oldTailX;
     s->prevTailY = oldTailY;
     int last = s->length - 1;
@@ -357,13 +362,12 @@ static void moveSnake(Game *g, int x, int y, int grow)
         neighborDir(oldTailX, oldTailY, s->x[last], s->y[last], &s->tailDirX, &s->tailDirY);
 }
 
-// after eating (the snake has already moved): check for a win, place new items, level up, apply a
-//   booster
+// after eating (the snake has already moved): win check, new items, level up, booster effect
 static void afterEating(Game *g, int item)
 {
     if (item == FOOD || item == GOLDEN)
     {
-        // enough points: win (only in Classic, Endless has no win score)
+        // enough points: win (only in Classic; Endless has no win score)
         if (g->mode == CLASSIC && g->score >= WIN_SCORE)
         {
             finishGame(g, WIN);         // the victory jingle starts from updateMusic
@@ -372,7 +376,7 @@ static void afterEating(Game *g, int item)
         if (item == FOOD)
         {
             placeItem(g, FOOD);
-            // if there is no golden apple yet, 1 in GOLDEN_CHANCE chance to spawn one
+            // no golden apple yet: 1 in GOLDEN_CHANCE chance to place one
             if (g->goldenTimer <= 0 && rand() % GOLDEN_CHANCE == 0)
             {
                 placeItem(g, GOLDEN);
@@ -383,28 +387,30 @@ static void afterEating(Game *g, int item)
     }
     else if (item == BOOSTER)
     {
-        applyBooster(g);                        // rand() decides which booster
+        applyBooster(g);                // rand() decides which booster
         placeItem(g, BOOSTER);
     }
 }
 
-// move the snake one step
-//   1. where does the head go?  2. does it crash?  3. eat  4. move  5. what happens after eating
+// =================== move the snake one step: =========================
+
+// 1. where does the head go?  2. does it crash?  3. eat  4. move  5. after eating
+
 static void stepGame(Game *g)
 {
-    takeQueuedDirection(&g->snake);             // the turn actually happens here
+    takeQueuedDirection(&g->snake);                 // the turn actually happens here
 
     int x, y;
-    if (!nextHeadPosition(g, &x, &y))           // hit the wall
+    if (!nextHeadPosition(g, &x, &y))               // hit the wall
     {
         loseLife(g);
         return;
     }
 
-    int item = g->map[y][x];                    // what is on the next cell
-    int grow = (item == FOOD || item == GOLDEN);   // both kinds of apple make the snake longer
+    int item = g->map[y][x];                        // what is on the next cell
+    int grow = (item == FOOD || item == GOLDEN);    // both kinds of apple make the snake longer
 
-    if (isCrash(g, x, y, grow))                 // obstacle or own body
+    if (isCrash(g, x, y, grow))                     // obstacle or own body
     {
         loseLife(g);
         return;
@@ -415,15 +421,18 @@ static void stepGame(Game *g)
     afterEating(g, item);
 }
 
-// everything done each frame while playing
+// ==================== Every frame ====================
+
+// one frame of playing: pause, input, countdown, timers, moving
 static void updatePlaying(Game *g)
 {
-    // P: pause / resume
+    // ------------- P: pause / resume -----------------
     if (IsKeyPressed(KEY_P))
         g->paused = !g->paused;
+
+    // paused: only the pause-screen keys work
     if (g->paused)
     {
-        // paused: only the pause-screen keys work
         if (IsKeyPressed(KEY_R))
             resetGame(g);               // restart this round (also ends the pause)
         else if (IsKeyPressed(KEY_M))
@@ -435,59 +444,59 @@ static void updatePlaying(Game *g)
         return;
     }
 
-    // read W/A/S/D first: during the countdown the player can already choose the first turn
+    // W/A/S/D works even during the countdown
     handleInput(g);
 
-    // 3-2-1 countdown (round start or after losing a life): the snake waits
+    // 3-2-1 countdown: the snake waits
     if (g->countdown > 0)
     {
-        int before = (int)ceilf(g->countdown);           // number on screen: 3, 2 or 1
+        int before = (int)ceilf(g->countdown);          // number on screen: 3, 2 or 1
         g->countdown -= GetFrameTime();
         if (g->countdown <= 0)
         {
             showMessage(g, "GO!");
             PlaySound(g->sounds.levelUp);
         }
-        else if ((int)ceilf(g->countdown) != before)     // the number changed: beep
+        else if ((int)ceilf(g->countdown) != before)    // the number changed: beep
         {
             PlaySound(g->sounds.eat);
         }
         return;
     }
 
+    // count down all the timers
     float dt = GetFrameTime();
     if (g->speedTimer > 0)
         g->speedTimer -= dt;
     if (g->messageTimer > 0)
         g->messageTimer -= dt;
-    if (g->invincibleTimer > 0)          // invincibility countdown
+    if (g->invincibleTimer > 0)
         g->invincibleTimer -= dt;
-    if (g->goldenTimer > 0)              // golden apple countdown, it disappears when time is up
+    if (g->goldenTimer > 0)             // the golden apple disappears when its time is up
     {
         g->goldenTimer -= dt;
         if (g->goldenTimer <= 0)
             removeGolden(g);
     }
-    updateEffects(g, dt);                // particles, floating text, shake, flash
+    updateEffects(g, dt);               // particles, floating text, shake, flash
 
-    g->timer += dt;
-    float moveTime = getMoveTime(g);   // speed depends on the level
+    
+    g->timer += dt;                     // move one step when enough time has passed
+    float moveTime = getMoveTime(g);    // speed depends on the level and the booster
     if (g->timer >= moveTime)
     {
-        // subtract instead of resetting to 0: leftover time goes to the next step, so the rhythm
-        //   stays even
-        g->timer -= moveTime;
-        // after a long freeze (e.g. dragging the window) don't take several steps at once
-        if (g->timer > moveTime)
+        g->timer -= moveTime;           // keep leftover time for the next step
+        if (g->timer > moveTime)        // after a long freeze, don't take several steps at once
             g->timer = 0;
         stepGame(g);
     }
 }
 
-// per-frame update: do the work for the current screen. Returns 1 to quit
+// runs every frame: update the current screen; returns 1 to quit
 int updateGame(Game *g)
 {
-    // background music: N toggles it; restart it when it ends (works on every screen)
+    // ------------ N: background music on / off -------------
+
     if (IsKeyPressed(KEY_N))
         toggleMusic(g);
     updateMusic(g);
@@ -500,27 +509,35 @@ int updateGame(Game *g)
     {
         updatePlaying(g);
     }
-    else  // LOSE or WIN
+    else    // LOSE or WIN
     {
-        updateEffects(g, GetFrameTime());   // let shake and particles finish on the end screen too
+        updateEffects(g, GetFrameTime());   // let shake and particles finish on the end screen
         g->endTimer += GetFrameTime();      // drives the end-screen animation
 
-        // win: celebrate with fireworks bursting at random cells
+        // win: fireworks bursting at random cells
         if (g->state == WIN && rand() % 8 == 0)
         {
             Color colors[4] = { NEON_PINK, NEON_CYAN, NEON_YELLOW, NEON_PURPLE };
             spawnBurst(g, rand() % g->width, rand() % g->height, colors[rand() % 4]);
         }
+
+        //------------- R: play again -----------------------
+
         if (IsKeyPressed(KEY_R))
             resetGame(g);
-        // back to the start menu (the size will be chosen again, so free the memory first)
+
+        //------------ M: back to the start -----------------
+
         if (IsKeyPressed(KEY_M))
         {
             freeGame(g);
             g->state = MENU;
         }
+
 #ifndef PLATFORM_WEB
-        // desktop only: quit the program (a browser page cannot be closed by the game)
+
+        // ----------- Q: quit the program --------------------
+
         if (IsKeyPressed(KEY_Q))
             return 1;
 #endif

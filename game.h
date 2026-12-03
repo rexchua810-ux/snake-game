@@ -246,7 +246,8 @@ typedef struct {
 
 // ==================== Functions shared between files ====================
 // （1）Only functions used by another file are listed here.
-// （2）Helper functions used inside a single file are marked "static" in that file.
+// （2）Helper functions used inside a single file marked "static" in that file.
+
 
 // map.c: the map (created with malloc) and placing items with rand()
 int **createMap(int width, int height);
