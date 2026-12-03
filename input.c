@@ -1,20 +1,18 @@
-// input.c — keyboard input: start menu options, W/A/S/D snake control
-// AI disclosure: written with help from AI tools (Claude / Claude Code); see README.md.
-
 #include "game.h"
 
-// ================= Start menu =================
+// ==================== Start menu ====================
 
-// edit a number: typed digits are appended, Backspace deletes the last digit
+// 1）edit a number: digits, Backspace, LEFT / RIGHT
 static int editNumber(int value)
 {
+    // read every digit typed this frame
     int c = GetCharPressed();
     while (c > 0)
     {
         if (c >= '0' && c <= '9')
         {
             value = value * 10 + (c - '0');
-            if (value > 99)              // more than two digits: start again from this digit
+            if (value > 99)             // more than two digits: start again from this digit
                 value = c - '0';
         }
         c = GetCharPressed();
@@ -28,10 +26,10 @@ static int editNumber(int value)
     return value;
 }
 
-// keys on the start menu
+// 2）keys on the start menu: choose a row, change it, Enter to start
 void updateMenu(Game *g)
 {
-    // move between rows
+    // move between rows (0 width, 1 height, 2 mode)
     if (IsKeyPressed(KEY_UP) && g->menuSelected > 0)
         g->menuSelected--;
     if (IsKeyPressed(KEY_DOWN) && g->menuSelected < 2)
@@ -43,9 +41,9 @@ void updateMenu(Game *g)
     else if (g->menuSelected == 1)
         g->height = editNumber(g->height);
     else if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT))
-        g->mode = 1 - g->mode;           // 0 becomes 1, 1 becomes 0
+        g->mode = 1 - g->mode;          // 0 becomes 1, 1 becomes 0
 
-    // Enter: start only if the size is valid
+    // 3）Enter: start if the size is 5 ~ 30
     if (IsKeyPressed(KEY_ENTER))
     {
         if (g->width < MIN_SIZE || g->width > MAX_SIZE ||
@@ -59,27 +57,24 @@ void updateMenu(Game *g)
     }
 }
 
-// ================= Snake control =================
+// ==================== Snake control ====================
 
-// direction key pressed: queue it, the snake turns on its next real step
-// compared with the last queued direction: the same direction is skipped, the opposite one
-//   (U-turn) is not allowed
+// 1）add a direction to the queue
 static void setDirection(Game *g, int dx, int dy)
 {
     Snake *s = &g->snake;
-
-    int lastX = s->dirX, lastY = s->dirY;
+    int lastX = s->dirX, lastY = s->dirY;   // the direction to compare with
     if (s->queueCount > 0)
     {
         lastX = s->queueX[s->queueCount - 1];
         lastY = s->queueY[s->queueCount - 1];
     }
 
-    if (dx == lastX && dy == lastY)       // same direction
+    if (dx == lastX && dy == lastY)         // same direction
         return;
-    if (dx == -lastX && dy == -lastY)     // U-turn
+    if (dx == -lastX && dy == -lastY)       // U-turn: the snake would hit itself
         return;
-    if (s->queueCount >= 2)               // queue is full
+    if (s->queueCount >= 2)                 // the queue is full
         return;
 
     s->queueX[s->queueCount] = dx;
@@ -87,23 +82,23 @@ static void setDirection(Game *g, int dx, int dy)
     s->queueCount++;
 }
 
-// before the next step: take one direction from the queue
+// 2）take one direction from the queue
 void takeQueuedDirection(Snake *s)
 {
     if (s->queueCount == 0)
         return;
     s->dirX = s->queueX[0];
     s->dirY = s->queueY[0];
-    s->queueX[0] = s->queueX[1];          // shift the rest forward
+    s->queueX[0] = s->queueX[1];            // move the second key to the front
     s->queueY[0] = s->queueY[1];
     s->queueCount--;
 }
 
-// read W/A/S/D
+// 3）W/A/S/D: turn the snake
 void handleInput(Game *g)
 {
-    if (IsKeyPressed(KEY_W)) setDirection(g, 0, -1);
-    if (IsKeyPressed(KEY_S)) setDirection(g, 0, 1);
-    if (IsKeyPressed(KEY_A)) setDirection(g, -1, 0);
-    if (IsKeyPressed(KEY_D)) setDirection(g, 1, 0);
+    if (IsKeyPressed(KEY_W)) setDirection(g, 0, -1);    // up
+    if (IsKeyPressed(KEY_S)) setDirection(g, 0, 1);     // down
+    if (IsKeyPressed(KEY_A)) setDirection(g, -1, 0);    // left
+    if (IsKeyPressed(KEY_D)) setDirection(g, 1, 0);     // right
 }
