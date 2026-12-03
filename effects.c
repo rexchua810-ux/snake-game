@@ -1,27 +1,27 @@
-// effects.c — effects: particles and floating text when eating, shake and flash on crashes, background music
+// effects.c - particles and floating text when eating, shake and flash on a crash, music
 
-#include <stdio.h>    // snprintf
-#include <stdlib.h>   // rand
-#include <math.h>     // sinf, cosf
+#include <stdio.h>      // snprintf
+#include <stdlib.h>     // rand
+#include <math.h>       // sinf, cosf
 #include "game.h"
 
-// burst a ring of particles at cell (cellX, cellY)
-//   particles live in a fixed-size array: use a slot with life == 0 (unused); if all are used, skip
+// ==================== Particles and floating text ====================
+
+// burst particles at a cell 
 void spawnBurst(Game *g, int cellX, int cellY, Color color)
 {
-    float centerX = g->offsetX + (cellX + 0.5f) * g->cell;    // cell center (pixels)
+    float centerX = g->offsetX + (cellX + 0.5f) * g->cell;     // cell center (pixels)
     float centerY = g->offsetY + (cellY + 0.5f) * g->cell;
 
     int made = 0;
     for (int i = 0; i < MAX_PARTICLES && made < BURST_COUNT; i++)
     {
         Particle *p = &g->particles[i];
-        if (p->life > 0)                   // slot in use, skip it
+        if (p->life > 0)                    // slot in use: skip it
             continue;
 
-        float angle = (rand() % 360) * 3.14159f / 180;   // random direction (converted to radians)
-        // random speed: 60 ~ 180 pixels per second
-        float speed = 60 + rand() % 120;
+        float angle = (rand() % 360) * 3.14159f / 180;     // random direction (in radians)
+        float speed = 60 + rand() % 120;                    // random speed: 60 ~ 180 pixels/s
         p->x = centerX;
         p->y = centerY;
         p->vx = cosf(angle) * speed;
@@ -32,7 +32,7 @@ void spawnBurst(Game *g, int cellX, int cellY, Color color)
     }
 }
 
-// float a short text up from cell (cellX, cellY) (e.g. "+1")
+// float a short text up from a cell (e.g. "+1")
 void addPopup(Game *g, int cellX, int cellY, const char *text, Color color)
 {
     for (int i = 0; i < MAX_POPUPS; i++)
@@ -45,18 +45,22 @@ void addPopup(Game *g, int cellX, int cellY, const char *text, Color color)
         p->life = POPUP_LIFE;
         snprintf(p->text, sizeof(p->text), "%s", text);
         p->color = color;
-        return;                            // one is enough, stop here
+        return;                             // one is enough: stop here
     }
 }
 
-// crash: start the shake and the flash
+// ==================== Crash effects ====================
+
+// game over: start the screen shake and the red flash
 void startCrashEffect(Game *g)
 {
     g->shakeTimer = SHAKE_TIME;
     g->flashTimer = FLASH_TIME;
 }
 
-// update the effects every frame: particles move, floating text rises, timers count down
+// ==================== Every frame ====================
+
+// update the effects: particles move, floating text rises, timers count down
 void updateEffects(Game *g, float dt)
 {
     for (int i = 0; i < MAX_PARTICLES; i++)
@@ -64,9 +68,9 @@ void updateEffects(Game *g, float dt)
         Particle *p = &g->particles[i];
         if (p->life <= 0)
             continue;
-        p->x += p->vx * dt;                // position += velocity × time
+        p->x += p->vx * dt;                 // position += velocity * time
         p->y += p->vy * dt;
-        p->vx *= 0.92f;                    // slow down gradually (like air resistance)
+        p->vx *= 0.92f;                     // slow down a little (like air resistance)
         p->vy *= 0.92f;
         p->life -= dt;
     }
@@ -76,7 +80,7 @@ void updateEffects(Game *g, float dt)
         Popup *p = &g->popups[i];
         if (p->life <= 0)
             continue;
-        p->y -= 40 * dt;                   // rises 40 pixels per second
+        p->y -= 40 * dt;                    // rises 40 pixels per second
         p->life -= dt;
     }
 
@@ -96,8 +100,8 @@ void drawEffects(Game *g)
         Particle *p = &g->particles[i];
         if (p->life <= 0)
             continue;
-        float alpha = p->life / PARTICLE_LIFE;            // 1 → 0
-        float size = 3 + 3 * alpha;                       // smaller and smaller
+        float alpha = p->life / PARTICLE_LIFE;          // 1 -> 0
+        float size = 3 + 3 * alpha;                     // smaller and smaller
         DrawRectangle(p->x - size / 2, p->y - size / 2, size, size, Fade(p->color, alpha));
     }
 
@@ -116,6 +120,8 @@ void drawEffects(Game *g)
         DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(NEON_RED, 0.4f * g->flashTimer / FLASH_TIME));
 }
 
+// ==================== Background music ====================
+
 // the Sound of a music track
 static Sound trackSound(Game *g, int track)
 {
@@ -128,9 +134,7 @@ static Sound trackSound(Game *g, int track)
     return g->sounds.loseMusic;
 }
 
-// play the track that fits the current screen
-//   menu and game music loop ; win / game-over jingles play once,
-//   starting a moment after the round ends so they don't clash with the crash sound
+// play the music for this screen (menu / game loop, win / lose jingle once)
 void updateMusic(Game *g)
 {
     if (!g->musicOn)
@@ -144,7 +148,7 @@ void updateMusic(Game *g)
     else if (g->state == LOSE)
         wanted = MUSIC_LOSE;
 
-    if (wanted != g->musicTrack)               // the screen changed: switch tracks
+    if (wanted != g->musicTrack)                // the screen changed: switch tracks
     {
         if (g->musicTrack != MUSIC_NONE)
             StopSound(trackSound(g, g->musicTrack));
@@ -157,7 +161,7 @@ void updateMusic(Game *g)
     else if (wanted == MUSIC_MENU || wanted == MUSIC_GAME)
     {
         if (!IsSoundPlaying(trackSound(g, wanted)))
-            PlaySound(trackSound(g, wanted));   // ended: start again (loop)
+            PlaySound(trackSound(g, wanted));   // the track ended: start again (loop)
     }
 }
 
