@@ -1,5 +1,3 @@
-// effects.c - particles and floating text when eating, shake and flash on a crash, music
-
 #include <stdio.h>      // snprintf
 #include <stdlib.h>     // rand
 #include <math.h>       // sinf, cosf

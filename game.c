@@ -1,5 +1,3 @@
-// game.c - game rules: start and end of a round, best scores, boosters, lives, levels, every step
-
 #include <stdio.h>      // snprintf, fopen, fscanf, fprintf
 #include <stdlib.h>     // malloc, free, rand
 #include <math.h>       // ceilf

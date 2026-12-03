@@ -1,5 +1,3 @@
-// game.h - shared by all files: constants, colors, structs, and the functions each .c file provides
-
 #ifndef GAME_H      // include guard: the contents are only read once per .c file
 #define GAME_H
 #include "raylib.h"
